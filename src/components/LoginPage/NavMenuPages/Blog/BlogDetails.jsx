@@ -18,16 +18,8 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import AnimatedBackground from "../../AnimatedBackground";
 import FloatingElements from "../../FloatingElements";
 
-const lavenderPalette = {
-  light: "#EAE4F7",
-  soft: "#D8CCF0",
-  medium: "#B9A5E3",
-  primary: "#9D88D9",
-  deep: "#7F68C9",
-  text: "#4A3B77",
-  darkText: "#2E2152",
-};
 
+import { lavenderPalette, neu } from "../../../../design/tokens";
 const blogPosts = [
   {
     slug: "how-to-write-a-killer-resume-in-2025",
@@ -169,9 +161,8 @@ const BlogDetails = () => {
           sx={{
             p: { xs: 2.5, sm: 4 },
             borderRadius: 4,
-            backgroundColor: alpha("#ffffff", 0.85),
-            backdropFilter: "blur(10px)",
-            border: `1px solid ${alpha(lavenderPalette.primary, 0.2)}`,
+            backgroundColor: neu.base,
+            border: "0",
           }}
         >
           <Button

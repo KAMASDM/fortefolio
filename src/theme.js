@@ -1,61 +1,24 @@
 import { createTheme, responsiveFontSizes } from "@mui/material/styles";
+import { radius, fontStack } from "./design/tokens";
+import { neuComponents, neuPalette } from "./design/neumorphic";
 
 let theme = createTheme({
-  palette: {
-    primary: {
-      light: "#E6E6FA",
-      main: "#9370DB",
-      dark: "#7B68EE",
-      contrastText: "#fff",
-    },
-    secondary: {
-      light: "#F5F5F5",
-      main: "#D8BFD8",
-      dark: "#DDA0DD",
-      contrastText: "#000",
-    },
-    background: {
-      default: "#F8F7FF",
-      paper: "#ffffff",
-    },
-    success: {
-      main: "#66BB6A",
-    },
-    error: {
-      main: "#F44336",
-    },
-    text: {
-      primary: "#424242",
-      secondary: "#616161",
-    },
-  },
+  palette: neuPalette("light"),
   typography: {
-    fontFamily: '"Poppins"', 
-    h1: {
-      fontWeight: 600,
-    },
-    h2: {
-      fontWeight: 600,
-    },
-    h3: {
-      fontWeight: 600,
-    },
-    h4: {
-      fontWeight: 500,
-    },
-    h5: {
-      fontWeight: 500,
-    },
-    h6: {
-      fontWeight: 500,
-    },
+    fontFamily: fontStack,
+    h1: { fontWeight: 800, letterSpacing: "-0.03em" },
+    h2: { fontWeight: 800, letterSpacing: "-0.025em" },
+    h3: { fontWeight: 700, letterSpacing: "-0.02em" },
+    h4: { fontWeight: 700, letterSpacing: "-0.015em" },
+    h5: { fontWeight: 700, letterSpacing: "-0.01em" },
+    h6: { fontWeight: 600 },
     button: {
       textTransform: "none",
-      fontWeight: 500,
+      fontWeight: 600,
     },
   },
   shape: {
-    borderRadius: 8,
+    borderRadius: radius.sm,
   },
   shadows: [
     "none",
@@ -84,83 +47,7 @@ let theme = createTheme({
     "0px 11px 14px -7px rgba(0,0,0,0.2),0px 23px 36px 3px rgba(0,0,0,0.14),0px 9px 44px 8px rgba(0,0,0,0.12)",
     "0px 11px 15px -7px rgba(0,0,0,0.2),0px 24px 38px 3px rgba(0,0,0,0.14),0px 9px 46px 8px rgba(0,0,0,0.12)",
   ],
-  components: {
-    MuiButton: {
-      styleOverrides: {
-        root: {
-          borderRadius: 30,
-          padding: "8px 16px",
-          boxShadow: "0 4px 8px rgba(147, 112, 219, 0.2)",
-          transition: "all 0.3s ease",
-          "&:hover": {
-            transform: "translateY(-2px)",
-            boxShadow: "0 6px 12px rgba(147, 112, 219, 0.3)",
-          },
-        },
-        containedPrimary: {
-          background: "linear-gradient(45deg, #9370DB 30%, #7B68EE 90%)",
-        },
-      },
-    },
-    MuiPaper: {
-      styleOverrides: {
-        root: {
-          borderRadius: 12,
-        },
-        elevation1: {
-          boxShadow: "0px 3px 15px rgba(0,0,0,0.05)",
-        },
-        elevation2: {
-          boxShadow: "0px 6px 20px rgba(0,0,0,0.07)",
-        },
-      },
-    },
-    MuiCard: {
-      styleOverrides: {
-        root: {
-          borderRadius: 12,
-          overflow: "hidden",
-        },
-      },
-    },
-    MuiTextField: {
-      styleOverrides: {
-        root: {
-          "& .MuiOutlinedInput-root": {
-            "&:hover .MuiOutlinedInput-notchedOutline": {
-              borderColor: "#9370DB",
-            },
-            "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-              borderColor: "#9370DB",
-            },
-          },
-        },
-      },
-    },
-    MuiAppBar: {
-      styleOverrides: {
-        root: {
-          boxShadow: "0 2px 10px rgba(0,0,0,0.05)",
-        },
-      },
-    },
-    MuiBottomNavigation: {
-      styleOverrides: {
-        root: {
-          height: 70,
-        },
-      },
-    },
-    MuiBottomNavigationAction: {
-      styleOverrides: {
-        root: {
-          "&.Mui-selected": {
-            color: "#9370DB",
-          },
-        },
-      },
-    },
-  },
+  components: neuComponents("light"),
 });
 
 theme = responsiveFontSizes(theme);

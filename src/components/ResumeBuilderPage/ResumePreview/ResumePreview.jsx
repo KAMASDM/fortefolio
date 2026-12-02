@@ -274,8 +274,8 @@ const ResumePreview = ({
     }
   };
 
-  const renderTemplate = () => {
-    const commonProps = {
+  const getTemplateProps = () => {
+    return {
       resumeData,
       formatDate,
       colorScheme,
@@ -293,11 +293,23 @@ const ResumePreview = ({
       onEditPersonalInfo,
       onEditListItem,
     };
-
-    return (
-      <ResumeTemplateContent {...commonProps} activeTemplate={activeTemplate} />
-    );
   };
+
+  const renderTemplate = () => (
+    <ResumeTemplateContent {...getTemplateProps()} activeTemplate={activeTemplate} />
+  );
+
+  // A read-only render of this resume in any template, for gallery previews.
+  const renderThumbnail = (index) => (
+    <ResumeTemplateContent
+      {...getTemplateProps()}
+      editMode={false}
+      onEditPersonalInfo={undefined}
+      onEditListItem={undefined}
+      toggleStarSection={() => {}}
+      activeTemplate={Object.values(TEMPLATES)[index]}
+    />
+  );
 
   return (
     <Stack
@@ -317,11 +329,7 @@ const ResumePreview = ({
             <Accordion
               defaultExpanded={!isMobile}
               elevation={0}
-              sx={{
-                border: "1px solid",
-                borderColor: "divider",
-                borderRadius: 2,
-              }}
+              sx={{ boxShadow: 1, borderRadius: "20px !important" }}
             >
               <AccordionSummary>
                 <Typography fontWeight={600}>
@@ -333,6 +341,7 @@ const ResumePreview = ({
                   activeTab={activeTab}
                   handleTemplateChange={handleTabChange}
                   isMobile={isMobile}
+                  renderThumbnail={renderThumbnail}
                 />
                 <FormControl fullWidth size="small" sx={{ mt: 2 }}>
                   <InputLabel id="resume-font-label">Font</InputLabel>

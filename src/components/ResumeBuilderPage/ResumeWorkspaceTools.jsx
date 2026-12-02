@@ -18,7 +18,6 @@ import {
   LinearProgress,
   Stack,
   TextField,
-  Tooltip,
   Typography,
 } from "@mui/material";
 import {
@@ -26,43 +25,32 @@ import {
   CheckCircleOutline,
   ExpandMore,
   FileUploadOutlined,
-  DownloadOutlined,
-  Undo,
-  Redo,
   Close,
   ArrowForward,
 } from "@mui/icons-material";
-import { saveAs } from "file-saver";
 import {
   getResumeInsights,
   matchJobDescription,
   SECTION_LABELS,
 } from "../../services/resumeInsights";
 import {
-  createResumeBackup,
   parseResumeBackup,
   sanitizeImportedResume,
 } from "../../services/resumeTransfer";
 import { runResumeTask } from "../../utils/openai";
+import ResumeCoachPanel from "./ResumeCoachPanel";
 
 export default function ResumeWorkspaceTools({
   resumeData,
-  metadata,
-  presentation,
   onImport,
   onUpdate,
   onSection,
-  canUndo,
-  canRedo,
-  undo,
-  redo,
-  isSaving,
   isOnline,
-  unsavedChanges,
   saveError,
+  importOpen,
+  onImportClose,
 }) {
   const insights = useMemo(() => getResumeInsights(resumeData), [resumeData]);
-  const [dialog, setDialog] = useState(false);
   const [source, setSource] = useState("");
   const [candidate, setCandidate] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -128,107 +116,15 @@ export default function ResumeWorkspaceTools({
   };
   const closeImport = () => {
     if (!busy) {
-      setDialog(false);
+      onImportClose();
       setCandidate(null);
       setError("");
     }
   };
   return (
     <Box sx={{ mb: 2 }}>
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        flexWrap="wrap"
-        gap={1}
-        sx={{
-          py: 1,
-          px: 2,
-          bgcolor: "background.paper",
-          borderRadius: 2,
-          border: "1px solid",
-          borderColor: "divider",
-        }}
-      >
-        <Stack direction="row" alignItems="center" gap={1}>
-          <Box role="status" aria-live="polite">
-            <Chip
-              size="small"
-              variant="outlined"
-              color={
-                !isOnline || saveError
-                  ? "warning"
-                  : unsavedChanges || isSaving
-                    ? "default"
-                    : "success"
-              }
-              label={
-                !isOnline
-                  ? "Offline · edits kept in this tab"
-                  : isSaving
-                    ? "Saving…"
-                    : saveError
-                      ? "Save needs attention"
-                      : unsavedChanges
-                        ? "Saving soon…"
-                        : "All changes saved"
-              }
-            />
-          </Box>
-          <Tooltip title="Undo last edit">
-            <span>
-              <IconButton
-                aria-label="Undo last edit"
-                onClick={undo}
-                disabled={!canUndo}
-                size="small"
-              >
-                <Undo />
-              </IconButton>
-            </span>
-          </Tooltip>
-          <Tooltip title="Redo last edit">
-            <span>
-              <IconButton
-                aria-label="Redo last edit"
-                onClick={redo}
-                disabled={!canRedo}
-                size="small"
-              >
-                <Redo />
-              </IconButton>
-            </span>
-          </Tooltip>
-        </Stack>
-        <Stack direction="row" gap={1}>
-          <Button
-            size="small"
-            startIcon={<FileUploadOutlined />}
-            onClick={() => setDialog(true)}
-          >
-            Import resume
-          </Button>
-          <Tooltip title="Download an editable backup to restore later">
-            <Button
-              size="small"
-              startIcon={<DownloadOutlined />}
-              onClick={() =>
-                saveAs(
-                  new Blob(
-                    [createResumeBackup(resumeData, metadata, presentation)],
-                    { type: "application/json" },
-                  ),
-                  "resume-backup.json",
-                )
-              }
-            >
-              Backup
-            </Button>
-          </Tooltip>
-        </Stack>
-      </Stack>
       {saveError && (
-        <Alert severity="warning" sx={{ mt: 1 }}>
+        <Alert severity="warning" sx={{ mb: 2 }}>
           {saveError}
         </Alert>
       )}
@@ -236,10 +132,8 @@ export default function ResumeWorkspaceTools({
         disableGutters
         elevation={0}
         sx={{
-          mt: 1,
-          border: "1px solid",
-          borderColor: "divider",
-          borderRadius: "12px !important",
+          boxShadow: 1,
+          borderRadius: "20px !important",
           "&:before": { display: "none" },
         }}
       >
@@ -269,10 +163,10 @@ export default function ResumeWorkspaceTools({
           >
             <Box>
               <Typography variant="h6" gutterBottom>
-                Your next best step
+                Essentials
               </Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                A writing checklist, not an ATS score. References and projects
+                The seven things every resume needs. References and projects
                 are optional.
               </Typography>
               <LinearProgress
@@ -280,7 +174,16 @@ export default function ResumeWorkspaceTools({
                 value={insights.score}
                 sx={{ mb: 2, height: 6, borderRadius: 3 }}
               />
-              {insights.checks.map((check) => (
+              {insights.checks.every((check) => check.done) && (
+                <Typography
+                  variant="body2"
+                  sx={{ display: "flex", alignItems: "center", gap: 1, color: "success.main", fontWeight: 600 }}
+                >
+                  <CheckCircleOutline fontSize="small" />
+                  All {insights.checks.length} essentials are in place.
+                </Typography>
+              )}
+              {insights.checks.some((check) => !check.done) && insights.checks.map((check) => (
                 <Button
                   key={check.label}
                   fullWidth
@@ -298,20 +201,11 @@ export default function ResumeWorkspaceTools({
                   {check.label}
                 </Button>
               ))}
-              {insights.suggestions.map((item) => (
-                <Alert
-                  key={item.label}
-                  severity="info"
-                  sx={{ mt: 1 }}
-                  action={
-                    <Button onClick={() => onSection(item.section)}>
-                      Edit
-                    </Button>
-                  }
-                >
-                  {item.label}
-                </Alert>
-              ))}
+              <ResumeCoachPanel
+                resumeData={resumeData}
+                onUpdate={onUpdate}
+                onSection={onSection}
+              />
             </Box>
             <Box>
               <Typography variant="h6" gutterBottom>
@@ -428,7 +322,7 @@ export default function ResumeWorkspaceTools({
         </AccordionDetails>
       </Accordion>
       <Dialog
-        open={dialog}
+        open={Boolean(importOpen)}
         onClose={closeImport}
         fullWidth
         maxWidth="md"

@@ -20,6 +20,10 @@ const EditableText = ({
   sx = {},
 }) => {
   const [isEditing, setIsEditing] = useState(false);
+  // Templates place this inside <Typography> (a <p>), where a <div> is invalid
+  // HTML. Block-level requests render as a <span>; the `display` set below
+  // already gives the same layout.
+  const element = component === "div" || component === "p" ? "span" : component;
   const ref = useRef(null);
   const finished = useRef(false);
   const displayValue = value ?? "";
@@ -65,7 +69,7 @@ const EditableText = ({
   if (isEditing) {
     return (
       <Box
-        component={component}
+        component={element}
         ref={ref}
         contentEditable
         suppressContentEditableWarning
@@ -93,7 +97,7 @@ const EditableText = ({
 
   return (
     <Box
-      component={component}
+      component={element}
       tabIndex={0}
       role="button"
       aria-label={`Edit ${placeholder}`}

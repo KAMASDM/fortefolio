@@ -12,7 +12,9 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import theme from "./theme";
 import CssBaseline from "@mui/material/CssBaseline";
 import ThemeProvider from "@mui/material/styles/ThemeProvider";
-import LoginPage from "./pages/LoginPage";
+import LandingPage from "./pages/LandingPage";
+import PwaNotices from "./components/Pwa/PwaNotices";
+import { MotionConfig } from "framer-motion";
 const Blogs = lazy(
   () => import("./components/LoginPage/NavMenuPages/Blog/Blogs"),
 );
@@ -78,7 +80,7 @@ function ApplicationRoutes() {
         }
       >
         <Routes>
-          <Route path="/" element={<LoginPage />} />
+          <Route path="/" element={<LandingPage />} />
           <Route path="/about-us" element={<AboutUsPage />} />
           <Route path="/our-team" element={<OurTeamPage />} />
           <Route path="/contact-us" element={<ContactUs />} />
@@ -140,9 +142,13 @@ function App() {
     <AuthProvider>
       <ThemeProvider theme={theme}>
         <CssBaseline />
-        <AppErrorBoundary>
-          <RouterProvider router={router} />
-        </AppErrorBoundary>
+        {/* Honour the OS "reduce motion" setting for every animation. */}
+        <MotionConfig reducedMotion="user">
+          <AppErrorBoundary>
+            <RouterProvider router={router} />
+          </AppErrorBoundary>
+          <PwaNotices router={router} />
+        </MotionConfig>
       </ThemeProvider>
     </AuthProvider>
   );

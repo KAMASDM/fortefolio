@@ -1,3 +1,4 @@
+import Dock from "../components/Neu/Dock";
 import ResumeNavigationGuard from "../components/ResumeBuilderPage/ResumeNavigationGuard";
 import ResumeWorkspaceTools from "../components/ResumeBuilderPage/ResumeWorkspaceTools";
 import LiveResumePreview from "../components/ResumeBuilderPage/LiveResumePreview";
@@ -28,8 +29,8 @@ import {
   Typography,
   Button,
   IconButton,
-  BottomNavigation,
-  BottomNavigationAction,
+  GlobalStyles,
+  ButtonBase,
   Stepper,
   Step,
   StepLabel,
@@ -78,7 +79,15 @@ import ProjectsForm from "../components/ResumeBuilderPage/Forms/ProjectsForm";
 import ReferenceForm from "../components/ResumeBuilderPage/Forms/RefrenceForm";
 import ResumePreview from "../components/ResumeBuilderPage/ResumePreview/ResumePreview";
 import UpdateResumeName from "../components/ResumeBuilderPage/UpdateResumeName/UpdateResumeName";
-import Navbar from "../components/ResumeBuilderPage/NavbarForResumeBuilder/Navbar";
+import NotchBar from "../components/Neu/NotchBar";
+import { NightPanel, CurvedSheet } from "../components/Neu/NightPanel";
+import MenuIcon from "@mui/icons-material/Menu";
+import UndoIcon from "@mui/icons-material/Undo";
+import RedoIcon from "@mui/icons-material/Redo";
+import FileUploadOutlinedIcon from "@mui/icons-material/FileUploadOutlined";
+import DownloadOutlinedIcon from "@mui/icons-material/DownloadOutlined";
+import { saveAs } from "file-saver";
+import { createResumeBackup } from "../services/resumeTransfer";
 import GeneratedContentDialog from "../components/ResumeBuilderPage/GenerateQuestionDialog/GeneratedContentDialog";
 import ResumeTipsDialog from "../components/ResumeBuilderPage/ResumeTipsDialog/ResumeTipsDialog";
 import VisaInterviewFormDialog from "../components/ResumeBuilderPage/GenerateQuestionDialog/VisaInterviewFormDialog";
@@ -89,6 +98,8 @@ import EnhanceResumeDialog from "../components/ResumeBuilderPage/EnhanceResume/E
 import { callOpenAI } from "../utils/openai";
 import { useResumeEditor } from "../hooks/useResumeEditor";
 import { lavenderPalette } from "../components/ResumeBuilderPage/lavenderPalette";
+import { gradients, neu } from "../design/tokens";
+import { nightRaised } from "../design/neumorphic";
 
 const StyledBadge = styled(Badge)(({ theme }) => ({
   "& .MuiBadge-badge": {
@@ -112,6 +123,7 @@ const sections = [
     id: 1,
     key: "personalInfo",
     label: "Personal Info",
+    shortLabel: "Info",
     icon: <DescriptionIcon />,
     form: PersonalInfoForm,
   },
@@ -119,6 +131,7 @@ const sections = [
     id: 2,
     key: "education",
     label: "Education",
+    shortLabel: "School",
     icon: <SchoolIcon />,
     form: EducationForm,
   },
@@ -126,6 +139,7 @@ const sections = [
     id: 3,
     key: "experience",
     label: "Experience",
+    shortLabel: "Work",
     icon: <WorkIcon />,
     form: ExperienceForm,
   },
@@ -133,6 +147,7 @@ const sections = [
     id: 4,
     key: "skills",
     label: "Skills",
+    shortLabel: "Skills",
     icon: <PsychologyIcon />,
     form: SkillsForm,
   },
@@ -140,6 +155,7 @@ const sections = [
     id: 5,
     key: "projects",
     label: "Projects",
+    shortLabel: "Projects",
     icon: <ConstructionIcon />,
     form: ProjectsForm,
   },
@@ -147,6 +163,7 @@ const sections = [
     id: 6,
     key: "references",
     label: "References",
+    shortLabel: "Refs",
     icon: <PersonOutlineIcon />,
     form: ReferenceForm,
   },
@@ -197,16 +214,9 @@ function ResumeBuilderPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  // const systemPrefersDarkMode = useMediaQuery("(prefers-color-scheme: dark)");
-  // const [darkMode, setDarkMode] = useState(systemPrefersDarkMode);
-  const [darkMode, setDarkMode] = useState(false);
-  const theme = useMemo(() => getCustomTheme(darkMode), [darkMode]);
+  const theme = useMemo(() => getCustomTheme(), []);
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const isSmall = useMediaQuery(theme.breakpoints.down("sm"));
-
-  // useEffect(() => {
-  //   setDarkMode(systemPrefersDarkMode);
-  // }, [systemPrefersDarkMode]);
 
   const isPreviewMode = searchParams.get("view") === "preview";
   const currentStep = isPreviewMode
@@ -216,6 +226,7 @@ function ResumeBuilderPage() {
   const [showLivePreview, setShowLivePreview] = useState(true);
 
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [showTitleDialog, setShowTitleDialog] = useState(false);
   const [currentTitle, setCurrentTitle] = useState("");
   const {
@@ -314,6 +325,51 @@ function ResumeBuilderPage() {
     handleNavItemClick(newValue);
   };
 
+  const activeSection = sections.find((section) => section.id === currentStep);
+  const saveState = !isOnline
+    ? { label: "Offline · edits kept in this tab", color: "#FFC46B" }
+    : isSaving
+      ? { label: "Saving…", color: neu.night.soft }
+      : saveError
+        ? { label: "Save needs attention", color: "#FFC46B" }
+        : unsavedChanges
+          ? { label: "Saving soon…", color: neu.night.soft }
+          : { label: "All changes saved", color: "#5EE0B5" };
+  const downloadBackup = () =>
+    saveAs(
+      new Blob([createResumeBackup(resumeData, resumeMetadata, presentation)], {
+        type: "application/json",
+      }),
+      "resume-backup.json",
+    );
+  const historyButton = {
+    width: 34,
+    height: 34,
+    color: neu.night.soft,
+    ...nightRaised,
+    "&:hover": { color: "#fff", background: neu.night.face },
+    "&:active": { boxShadow: neu.night.shadow.pressed },
+    "&.Mui-disabled": { color: "rgba(201, 199, 238, 0.35)", boxShadow: "none" },
+  };
+  const barButton = {
+    width: { xs: 36, sm: 40 },
+    height: { xs: 36, sm: 40 },
+    color: neu.night.soft,
+    ...nightRaised,
+    "&:hover": { color: "#fff", background: neu.night.face },
+    "&:active": { boxShadow: neu.night.shadow.pressed },
+  };
+
+  const toDockItem = (section) => ({
+    key: section.id,
+    label: isSmall ? section.shortLabel : section.label,
+    ariaLabel: section.label,
+    icon: section.icon,
+    selected: !isPreviewMode && currentStep === section.id,
+    done: Boolean(completedSections[section.key]),
+    onClick: (event) => handleBottomNavChange(event, section.id),
+  });
+
   const nextStep = () => {
     if (!isPreviewMode && currentStep === 1) {
       const errors = validatePersonalInfo(resumeData.personalInfo);
@@ -352,7 +408,6 @@ function ResumeBuilderPage() {
     saveResumeData(true);
   };
 
-  const toggleDarkMode = () => setDarkMode(!darkMode);
 
   const generateContent = async (type, additionalData = null) => {
     if (!currentUser || !resumeId) {
@@ -634,8 +689,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
             display: "flex",
             justifyContent: "space-between",
             mt: 4,
-            pt: 3,
-            borderTop: `1px solid #9D88D9`,
+            pt: 1,
           }}
         >
           <Button
@@ -643,14 +697,6 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
             onClick={prevStep}
             disabled={currentStep === 1}
             startIcon={<ArrowBackIcon />}
-            sx={{
-              borderColor: "#9D88D9",
-              color: "#9D88D9",
-              "&:hover": {
-                borderColor: "#8c74cc",
-                backgroundColor: "rgba(157, 136, 217, 0.08)",
-              },
-            }}
           >
             Previous
           </Button>
@@ -664,12 +710,6 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                 <VisibilityIcon />
               )
             }
-            sx={{
-              backgroundColor: "#9D88D9",
-              "&:hover": {
-                backgroundColor: "#8c74cc",
-              },
-            }}
           >
             {currentStep === totalSteps ? "Preview" : "Next Section"}
           </Button>
@@ -692,9 +732,9 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
         sx={{
           py: 2,
           px: 2.5,
-          bgcolor: "primary.main",
-          backgroundImage: lavenderPalette.gradient,
-          color: theme.palette.primary.contrastText,
+          background: gradients.night,
+          color: "#fff",
+          borderBottomRightRadius: 28,
         }}
       >
         <Typography variant="h6" fontWeight="bold" sx={{ mb: 0.5 }}>
@@ -782,10 +822,10 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
               onClick={() => handleNavItemClick(section.id)}
               sx={{
                 "&.Mui-selected": {
-                  color: "#9D88D9",
+                  color: "primary.main",
                 },
                 "&.Mui-selected:hover": {
-                  backgroundColor: "#f3f0fa",
+                  backgroundColor: "action.hover",
                 },
               }}
             >
@@ -797,7 +837,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                     anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
                     sx={{
                       "& .MuiBadge-dot": {
-                        backgroundColor: "#9D88D9",
+                        backgroundColor: "primary.main",
                       },
                     }}
                   >
@@ -805,7 +845,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                       sx: {
                         color:
                           !isPreviewMode && currentStep === section.id
-                            ? "#9D88D9"
+                            ? "primary.main"
                             : "rgba(0, 0, 0, 0.6)",
                       },
                     })}
@@ -815,7 +855,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                     sx: {
                       color:
                         !isPreviewMode && currentStep === section.id
-                          ? "#9D88D9"
+                          ? "primary.main"
                           : "rgba(0, 0, 0, 0.6)",
                     },
                   })
@@ -835,7 +875,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                     fontSize: 18,
                     opacity: 0.8,
                     ml: 1,
-                    color: "#9D88D9",
+                    color: "primary.main",
                   }}
                 />
               )}
@@ -851,17 +891,17 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
             onClick={() => handleNavItemClick(previewStepId)}
             sx={{
               "&.Mui-selected": {
-                color: "#9D88D9",
+                color: "primary.main",
               },
               "&.Mui-selected:hover": {
-                backgroundColor: "#f3f0fa",
+                backgroundColor: "action.hover",
               },
             }}
           >
             <ListItemIcon sx={{ minWidth: 40 }}>
               <VisibilityIcon
                 sx={{
-                  color: isPreviewMode ? "#9D88D9" : "rgba(0, 0, 0, 0.6)",
+                  color: isPreviewMode ? "primary.main" : "rgba(0, 0, 0, 0.6)",
                 }}
               />
             </ListItemIcon>
@@ -878,7 +918,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
         <ListItem disablePadding>
           <ListItemButton
             onClick={(e) => setAiToolsMenuAnchor(e.currentTarget)}
-            sx={{ "&:hover": { backgroundColor: "#f3f0fa" } }}
+            sx={{ "&:hover": { backgroundColor: "action.hover" } }}
           >
             <ListItemIcon sx={{ minWidth: 40 }}>
               <AutoFixHighIcon sx={{ color: "rgba(0, 0, 0, 0.6)" }} />
@@ -976,7 +1016,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
               <SaveIcon />
             )
           }
-          sx={{ mb: 1, color: "#9D88D9", borderColor: "#9D88D9" }}
+          sx={{ mb: 1, color: "primary.main", borderColor: "primary.main" }}
         >
           {isSaving
             ? "Saving..."
@@ -1071,36 +1111,306 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
               style={{ position: "absolute", top: "-100px" }}
             ></span>
 
-            <Box sx={{ display: { xs: "block", md: "none" } }}>
-              <Navbar
-                darkMode={darkMode}
-                toggleDarkMode={toggleDarkMode}
-                unsavedChanges={unsavedChanges}
-                isSaving={isSaving}
-                completionProgress={completionProgress}
-                isPreviewMode={isPreviewMode}
-                currentStep={currentStep}
-                handleManualSave={handleManualSave}
-                handleNavItemClick={handleNavItemClick}
-                previewStepId={previewStepId}
-                handleDrawerToggle={handleDrawerToggle}
-                onOpenResumeTips={() => setShowResumeTips(true)}
-              />
+            {/* The header stays put; only the fields below it scroll. On very
+                short screens (a phone on its side) it scrolls away instead. */}
+            <Box
+              className="no-print"
+              sx={{
+                zIndex: (muiTheme) => muiTheme.zIndex.appBar - 1,
+                "@media (min-height: 560px)": { position: "sticky", top: 0 },
+              }}
+            >
+            <NightPanel
+              component="header"
+              sx={{ pt: 0, pb: { xs: "52px", sm: "76px" } }}
+            >
+              <NotchBar
+                left={
+                  <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.75, sm: 1.25 }, minWidth: 0 }}>
+                    <IconButton
+                      aria-label="open drawer"
+                      onClick={handleDrawerToggle}
+                      sx={{ ...barButton, display: { md: "none" } }}
+                    >
+                      <MenuIcon fontSize="small" />
+                    </IconButton>
+                    <Tooltip title="Resume Building Tips">
+                      <IconButton
+                        aria-label="Resume Building Tips"
+                        onClick={() => setShowResumeTips(true)}
+                        sx={{ ...barButton, display: { xs: "inline-flex", sm: "none" } }}
+                      >
+                        <LightbulbIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                }
+                right={
+                  <Box sx={{ display: "flex", alignItems: "center", gap: { xs: 0.75, sm: 1.25 } }}>
+                    <Tooltip title="Import resume">
+                      <IconButton
+                        aria-label="Import resume"
+                        onClick={() => setShowImport(true)}
+                        sx={barButton}
+                      >
+                        <FileUploadOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Download an editable backup to restore later">
+                      <IconButton
+                        aria-label="Backup"
+                        onClick={downloadBackup}
+                        sx={barButton}
+                      >
+                        <DownloadOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    {/* On phones Tips sits on the left, next to the menu. */}
+                    <Tooltip title="Resume Building Tips">
+                      <IconButton
+                        aria-label="Resume Building Tips"
+                        onClick={() => setShowResumeTips(true)}
+                        sx={{ ...barButton, display: { xs: "none", sm: "inline-flex" } }}
+                      >
+                        <LightbulbIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                  </Box>
+                }
+              >
+                <Tooltip title={`Resume ${Math.round(completionProgress)}% complete`}>
+                  <Box
+                    role="img"
+                    aria-label={`Resume ${Math.round(completionProgress)}% complete`}
+                    sx={{
+                      position: "relative",
+                      width: 54,
+                      height: 54,
+                      display: "grid",
+                      placeItems: "center",
+                      borderRadius: "50%",
+                      bgcolor: neu.night.sunken,
+                      boxShadow: neu.night.shadow.raisedSm,
+                      color: "#fff",
+                      fontSize: "0.8125rem",
+                      fontWeight: 800,
+                    }}
+                  >
+                    <CircularProgress
+                      variant="determinate"
+                      value={completionProgress}
+                      size={54}
+                      thickness={3.6}
+                      aria-hidden
+                      sx={{
+                        position: "absolute",
+                        inset: 0,
+                        color: "#9B80FA",
+                        filter: "drop-shadow(0 0 4px rgba(155, 128, 250, 0.8))",
+                        "& .MuiCircularProgress-circle": { strokeLinecap: "round" },
+                      }}
+                    />
+                    {Math.round(completionProgress)}%
+                  </Box>
+                </Tooltip>
+              </NotchBar>
+              <Container
+                sx={{
+                  pt: 1,
+                  px: { xs: "16px !important", md: "32px !important" },
+                }}
+              >
+                {/* This row sits either side of the bump that hangs from the bar. */}
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: "minmax(0, 1fr) 124px minmax(0, 1fr)",
+                    alignItems: "center",
+                    minHeight: 28,
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    noWrap
+                    sx={{
+                      color: neu.night.muted,
+                      fontWeight: 600,
+                      letterSpacing: "0.06em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    {isPreviewMode ? (
+                      "Preview"
+                    ) : (
+                      <>
+                        Step {currentStep} of {totalSteps}
+                        <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                          {" "}
+                          · {activeSection?.label}
+                        </Box>
+                      </>
+                    )}
+                  </Typography>
+                  <span />
+                  <Box
+                    role="status"
+                    aria-live="polite"
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "flex-end",
+                      gap: 0.75,
+                      minWidth: 0,
+                    }}
+                  >
+                    <Box
+                      aria-hidden
+                      sx={{
+                        width: 7,
+                        height: 7,
+                        flexShrink: 0,
+                        borderRadius: "50%",
+                        bgcolor: saveState.color,
+                        boxShadow: `0 0 8px ${saveState.color}`,
+                      }}
+                    />
+                    <Typography
+                      variant="caption"
+                      noWrap
+                      sx={{ color: saveState.color, fontWeight: 600 }}
+                    >
+                      {saveState.label}
+                    </Typography>
+                  </Box>
+                </Box>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1, mt: 0.5 }}>
+                  <ButtonBase
+                    onClick={handleOpenTitleDialog}
+                    aria-label={`Rename resume: ${resumeMetadata.title || "Untitled"}`}
+                    sx={{
+                      minWidth: 0,
+                      gap: 1,
+                      borderRadius: "10px",
+                      color: "#fff",
+                      textAlign: "left",
+                      "&:focus-visible": { outline: "2px solid #fff", outlineOffset: 4 },
+                    }}
+                  >
+                    <Typography
+                      variant="h5"
+                      component="h1"
+                      noWrap
+                      sx={{
+                        fontWeight: 800,
+                        letterSpacing: "-0.02em",
+                        minWidth: 0,
+                        fontSize: { xs: "1.25rem", sm: "1.5rem" },
+                      }}
+                    >
+                      {resumeMetadata.title || "Untitled resume"}
+                    </Typography>
+                    <EditIcon sx={{ fontSize: 18, color: neu.night.muted, flexShrink: 0 }} />
+                  </ButtonBase>
+                  <Box sx={{ flex: 1 }} />
+                  <Tooltip title="Undo last edit">
+                    <span>
+                      <IconButton
+                        aria-label="Undo last edit"
+                        onClick={undo}
+                        disabled={!canUndo}
+                        sx={historyButton}
+                      >
+                        <UndoIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                  <Tooltip title="Redo last edit">
+                    <span>
+                      <IconButton
+                        aria-label="Redo last edit"
+                        onClick={redo}
+                        disabled={!canRedo}
+                        sx={historyButton}
+                      >
+                        <RedoIcon fontSize="small" />
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </Box>
+                {/* One segment per section: filled when complete, glowing when current. */}
+                <Box
+                  aria-hidden
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: `repeat(${totalSteps}, 1fr)`,
+                    gap: "6px",
+                    mt: 1.5,
+                    maxWidth: 520,
+                  }}
+                >
+                  {sections.map((section) => {
+                    const current = !isPreviewMode && section.id === currentStep;
+                    const done = completedSections[section.key];
+                    return (
+                      <Box
+                        key={section.id}
+                        sx={{
+                          height: 6,
+                          borderRadius: 999,
+                          background: current || done ? gradients.glow : neu.night.sunken,
+                          opacity: current || !done ? 1 : 0.55,
+                          boxShadow: current
+                            ? neu.night.shadow.glow
+                            : done
+                              ? "none"
+                              : neu.night.shadow.pressed,
+                        }}
+                      />
+                    );
+                  })}
+                </Box>
+              </Container>
+            </NightPanel>
+            {/* The sheet's curved top edge belongs to the pinned header. */}
+            <CurvedSheet
+              aria-hidden
+              surface={theme.palette.background.default}
+              sx={{ height: { xs: 44, sm: 64 }, boxShadow: "none" }}
+            />
             </Box>
+            <GlobalStyles
+              styles={{
+                "@media (min-height: 560px)": {
+                  html: { scrollPaddingTop: 240, scrollPaddingBottom: 96 },
+                },
+              }}
+            />
 
+            <Box
+              sx={{
+                flexGrow: 1,
+                display: "flex",
+                flexDirection: "column",
+                bgcolor: "background.default",
+              }}
+            >
             <Container
               // maxWidth="lg"
               sx={{
                 flexGrow: 1,
-                py: { xs: 2, sm: 3 },
-                px: "0px !important",
-                mb: { xs: 8, md: 3 },
+                pt: { xs: 0.5, sm: 1 },
+                pb: { xs: 2, sm: 3 },
+                // No side padding in preview on desktop: the resume page needs
+                // the full width to render at its true size.
+                px: {
+                  xs: "12px !important",
+                  md: isPreviewMode ? "0px !important" : "24px !important",
+                },
+                mb: { xs: "calc(72px + env(safe-area-inset-bottom))", md: 3 },
               }}
             >
               <ResumeWorkspaceTools
                 resumeData={resumeData}
-                metadata={resumeMetadata}
-                presentation={presentation}
                 onImport={replaceResume}
                 onUpdate={updateResumeData}
                 onSection={(key) =>
@@ -1108,14 +1418,10 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                     sections.find((section) => section.key === key)?.id || 1,
                   )
                 }
-                canUndo={canUndo}
-                canRedo={canRedo}
-                undo={undo}
-                redo={redo}
                 isOnline={isOnline}
-                isSaving={isSaving}
-                unsavedChanges={unsavedChanges}
                 saveError={saveError}
+                importOpen={showImport}
+                onImportClose={() => setShowImport(false)}
               />
               {!isPreviewMode && !isMobile && (
                 <Button
@@ -1136,9 +1442,7 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                   sx={{
                     mb: 3,
                     p: 2,
-                    bgcolor: "transparent",
-                    border: `1px solid ${lavenderPalette.primary}`,
-                    borderRadius: 2,
+                    borderRadius: "24px",
                   }}
                 >
                   <Stepper
@@ -1213,7 +1517,10 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                     gap: 2,
                   }}
                 >
-                  <AnimatedCard elevation={1} sx={{ minWidth: 0 }}>
+                  <AnimatedCard
+                    elevation={0}
+                    sx={{ minWidth: 0, background: "transparent", boxShadow: "none" }}
+                  >
                     {renderForm()}
                   </AnimatedCard>
                   {!isMobile && showLivePreview && (
@@ -1240,74 +1547,22 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
                 </Box>
               )}
             </Container>
+            </Box>
           </Box>{" "}
           {isMobile && (
-            <Paper
-              elevation={3}
-              sx={{
-                position: "fixed",
-                bottom: 0,
-                left: 0,
-                right: 0,
-                zIndex: (theme) => theme.zIndex.appBar,
-                display: { md: "none" },
-                borderTop: `1px solid ${lavenderPalette.primary}`,
+            <Dock
+              tone="night"
+              label="Resume sections"
+              sx={{ display: { xs: "flex", md: "none" } }}
+              left={sections.slice(0, 3).map(toDockItem)}
+              right={sections.slice(3).map(toDockItem)}
+              center={{
+                label: "Preview",
+                icon: <VisibilityIcon />,
+                selected: isPreviewMode,
+                onClick: (event) => handleBottomNavChange(event, previewStepId),
               }}
-            >
-              <BottomNavigation
-                sx={{
-                  overflowX: "auto",
-                  justifyContent: "flex-start",
-                  "& .MuiBottomNavigationAction-root": {
-                    flexShrink: 0,
-                    minWidth: 62,
-                  },
-                }}
-                value={isPreviewMode ? previewStepId : currentStep}
-                onChange={handleBottomNavChange}
-                showLabels
-              >
-                <BottomNavigationAction
-                  label="Dashboard"
-                  icon={<ArrowBackIcon />}
-                  onClick={() => navigateWithConfirmation("/dashboard")}
-                  sx={{ minWidth: "auto", px: 1 }}
-                />
-
-                {sections.map((section) => (
-                  <BottomNavigationAction
-                    key={section.id}
-                    label={
-                      isSmall ? section.label.substring(0, 4) : section.label
-                    }
-                    value={section.id}
-                    icon={
-                      completedSections[section.key] ? (
-                        <StyledBadge
-                          overlap="circular"
-                          variant="dot"
-                          anchorOrigin={{
-                            vertical: "top",
-                            horizontal: "right",
-                          }}
-                        >
-                          {section.icon}
-                        </StyledBadge>
-                      ) : (
-                        section.icon
-                      )
-                    }
-                    sx={{ minWidth: "auto", px: 1 }}
-                  />
-                ))}
-                <BottomNavigationAction
-                  label={isSmall ? "View" : "Preview"}
-                  value={previewStepId}
-                  icon={<VisibilityIcon />}
-                  sx={{ minWidth: "auto", px: 1 }}
-                />
-              </BottomNavigation>
-            </Paper>
+            />
           )}
           <ResumeNavigationGuard
             shouldBlock={shouldBlockNavigation}

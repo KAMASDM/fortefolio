@@ -3,9 +3,28 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="icon" type="image/jpg" href="/logo.jpg" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MakeMyForte</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MakeMyForte — Build a resume you're proud to send</title>
+  <meta name="description"
+    content="MakeMyForte is a resume builder with 24 layouts, an AI writing assistant you stay in control of, a private share link, and PDF or Word export. Works on your phone and installs like an app." />
+  <meta name="theme-color" content="#1C1942" />
+  <meta name="color-scheme" content="light" />
+
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="MakeMyForte" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="MakeMyForte" />
+  <meta property="og:title" content="MakeMyForte — Build a resume you're proud to send" />
+  <meta property="og:description"
+    content="24 resume layouts, an AI writing assistant you stay in control of, a private share link, and PDF or Word export." />
+  <meta property="og:image" content="/pwa-512x512.png" />
+  <meta name="twitter:card" content="summary" />
 </head>
 
 <body>
@@ -16,27 +35,7 @@
     <input name="subject" /><textarea name="message"></textarea>
   </form>
   <div id="root"></div>
-  <script>
-    // Dev-only cleanup: stale SW/cache can serve an old /@react-refresh module
-    // and break @vitejs/plugin-react preamble detection.
-    if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker.getRegistrations().then((registrations) => {
-          registrations.forEach((registration) => registration.unregister());
-        });
-      }
-
-      if ("caches" in window) {
-        caches.keys().then((keys) => {
-          keys.forEach((key) => {
-            if (key.includes("vite") || key.includes("workbox") || key.includes("app-cache")) {
-              caches.delete(key);
-            }
-          });
-        });
-      }
-    }
-  </script>
+  <noscript>MakeMyForte needs JavaScript to run. Please enable it and reload.</noscript>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 

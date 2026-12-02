@@ -46,12 +46,13 @@ const defaultExperienceEntry = {
   responsibilities: [""],
 };
 
+// A raised panel cut from the page surface; shadows come from the theme.
 const sectionStyle = {
-  p: 3,
+  p: { xs: 2.5, sm: 3 },
   mb: 4,
-  borderRadius: 2,
-  border: "1px solid",
-  borderColor: lavenderPalette.primary,
+  borderRadius: "28px",
+  bgcolor: "background.paper",
+  boxShadow: 3,
   position: "relative",
 };
 
@@ -229,7 +230,7 @@ const ExperienceForm = ({ data, updateData, nextStep }) => {
           <Typography
             variant="h5"
             component="h2"
-            sx={{ color: lavenderPalette.text }}
+            sx={{ color: "text.secondary" }}
           >
             Work Experience
           </Typography>
@@ -383,7 +384,7 @@ const ExperienceForm = ({ data, updateData, nextStep }) => {
                   <Typography
                     variant="subtitle2"
                     gutterBottom
-                    sx={{ display: "flex", alignItems: "center", color: lavenderPalette.text, mt: 2 }}
+                    sx={{ display: "flex", alignItems: "center", color: "text.secondary", mt: 2 }}
                   >
                     <NotesIcon sx={{ mr: 1, color: lavenderPalette.primary }} />
                     Responsibilities & Achievements

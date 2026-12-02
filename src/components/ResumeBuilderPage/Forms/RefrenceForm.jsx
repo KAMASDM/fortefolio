@@ -39,12 +39,13 @@ const defaultReferenceEntry = {
   relationship: "",
 };
 
+// A raised panel cut from the page surface; shadows come from the theme.
 const sectionStyle = {
-  p: 3,
+  p: { xs: 2.5, sm: 3 },
   mb: 4,
-  borderRadius: 3,
-  border: "1px solid",
-  borderColor: "divider",
+  borderRadius: "28px",
+  bgcolor: "background.paper",
+  boxShadow: 3,
   position: "relative",
 };
 
@@ -138,7 +139,7 @@ const ReferenceForm = ({ data, updateData, nextStep }) => {
           <Avatar sx={{ bgcolor: lavenderPalette.light, color: lavenderPalette.primary, mr: 2 }}>
             <PersonIcon />
           </Avatar>
-          <Typography variant="h5" component="h2" sx={{ color: lavenderPalette.text }}>
+          <Typography variant="h5" component="h2" sx={{ color: "text.secondary" }}>
             References
           </Typography>
         </Box>

@@ -16,18 +16,8 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import FloatingElements from "../FloatingElements";
 import { useNavigate } from "react-router-dom";
 
-const lavenderPalette = {
-  light: "#EAE4F7",
-  soft: "#D8CCF0",
-  medium: "#B9A5E3",
-  primary: "#9D88D9",
-  deep: "#7F68C9",
-  text: "#4A3B77",
-  darkText: "#2E2152",
-  gradient: "linear-gradient(135deg, #B9A5E3 0%, #7F68C9 100%)",
-  accentGradient: "linear-gradient(45deg, #A190DD 30%, #7F68C9 90%)",
-};
 
+import { lavenderPalette, neu } from "../../../design/tokens";
 const teamMembers = [
   {
     name: "Jeegar Desai",
@@ -153,14 +143,13 @@ function OurTeamPage() {
                 transition={{ duration: 0.6, delay: 0.3 + index * 0.15 }}
                 whileHover={{
                   scale: 1.03,
-                  boxShadow: `0 12px 30px rgba(157, 136, 217, 0.2)`,
+                  boxShadow: neu.shadow.raised,
                 }}
                 sx={{
                   p: 4,
                   borderRadius: 4,
-                  backgroundColor: "rgba(255, 255, 255, 0.8)",
-                  backdropFilter: "blur(8px)",
-                  border: `1px solid ${lavenderPalette.soft}`,
+                  backgroundColor: neu.base,
+                  border: "0",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
@@ -176,7 +165,7 @@ function OurTeamPage() {
                     height: isMobile ? 100 : 120,
                     mb: 2,
                     border: `4px solid ${lavenderPalette.medium}`,
-                    boxShadow: `0 4px 10px rgba(157, 136, 217, 0.2)`,
+                    boxShadow: neu.shadow.raised,
                   }}
                 />
                 <Typography

@@ -166,13 +166,16 @@ export const useResumeEditor = ({
   }, [currentUser, resumeId, navigate, draftKey, markDirty]);
 
   const updateResumeData = useCallback(
-    (key, data) =>
+    // `group` controls undo: edits sharing a group within a short window are
+    // undone together. Typing groups by section; callers such as the coach
+    // pass their own group so each applied fix is a separate undo step.
+    (key, data, group = key) =>
       commit(
         {
           ...latestRef.current,
           resumeData: { ...latestRef.current.resumeData, [key]: data },
         },
-        key,
+        group,
       ),
     [commit],
   );

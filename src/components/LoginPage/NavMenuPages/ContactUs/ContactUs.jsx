@@ -25,16 +25,8 @@ import * as Yup from "yup";
 import AnimatedBackground from "../../AnimatedBackground";
 import FloatingElements from "../../FloatingElements";
 
-const lavenderPalette = {
-  light: "#EAE4F7",
-  soft: "#D8CCF0",
-  medium: "#B9A5E3",
-  primary: "#9D88D9",
-  deep: "#7F68C9",
-  text: "#4A3B77",
-  darkText: "#2E2152",
-};
 
+import { lavenderPalette } from "../../../../design/tokens";
 const contactDetails = [
   {
     icon: <LocationOnIcon sx={{ color: lavenderPalette.primary }} />,
@@ -148,7 +140,6 @@ const ContactUs = () => {
               borderColor: lavenderPalette.primary,
               color: lavenderPalette.primary,
               bgcolor: alpha(lavenderPalette.light, 0.3),
-              backdropFilter: "blur(5px)",
               "&:hover": {
                 bgcolor: alpha(lavenderPalette.primary, 0.15),
                 borderColor: lavenderPalette.deep,
@@ -199,8 +190,7 @@ const ContactUs = () => {
                 borderRadius: 4,
                 height: "100%",
                 backgroundColor: alpha(lavenderPalette.light, 0.7),
-                backdropFilter: "blur(10px)",
-                border: `1px solid ${alpha(lavenderPalette.medium, 0.3)}`,
+                border: "0",
               }}
             >
               <CardContent>
@@ -255,8 +245,7 @@ const ContactUs = () => {
                 borderRadius: 4,
                 height: "100%",
                 backgroundColor: alpha(lavenderPalette.light, 0.7),
-                backdropFilter: "blur(10px)",
-                border: `1px solid ${alpha(lavenderPalette.medium, 0.3)}`,
+                border: "0",
               }}
             >
               <CardContent>

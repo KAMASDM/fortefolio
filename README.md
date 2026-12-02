@@ -276,3 +276,76 @@ zero errors and 26 existing warnings. These tests do not establish live
 Firebase, Gemini or Netlify Forms availability.
 
 Browser artifacts are written to `test-results/` and are ignored by Git.
+
+## Landing page, installable app and design tokens — December 2026
+
+- `/` is now a full landing page (`src/pages/LandingPage.jsx`, sections in
+  `src/components/Landing/`). It replaces the former login-only page. Its
+  illustrations are schematic and its claims are limited to what the app does;
+  the previous invented user count and testimonial were removed.
+- Install and update prompts are in `src/components/Pwa/PwaNotices.jsx`. To
+  announce a release, edit `src/release-notes.json` (bump `version`, list the
+  new features) and deploy: people with the app open get a card listing those
+  notes with "Update now" and "Later". The install card appears on the home
+  page and dashboard, and stays away for 14 days after "Not now". In
+  development, add `?pwa=update`, `?pwa=install`, `?pwa=install-ios` or
+  `?pwa=whatsnew` to any URL to preview a card.
+- The site is an installable PWA built with `vite-plugin-pwa`. The manifest and
+  service worker are configured in `vite.config.js`; registration, the install
+  prompt and update handling live in `src/pwa.js` and `src/hooks/usePwa.js`.
+  The service worker precaches the app shell only. Updates are applied when the
+  user accepts the "new version" notice. Resume data and AI still need a
+  connection. The service worker is registered in production builds only; test
+  it with `npm run build && npm run preview`.
+- Colours, gradients, radii, shadows and the font stack come from
+  `src/design/tokens.js`. Use it instead of declaring palettes in components.
+  The interface font is Plus Jakarta Sans, bundled locally.
+- The dashboard and editor were adjusted for phones: single-row header, compact
+  resume rows, full-word bottom navigation with safe-area padding, and a
+  one-row preview toolbar.
+
+Install with `npm ci --legacy-peer-deps`. Validation for this change: 33 unit
+tests and 13 browser scenarios pass (including a landing-page smoke test), the
+production build passes, and a production preview was checked for a valid
+manifest, an active service worker and an offline reload of the landing page.
+Lint reports zero errors and 26 existing warnings. Not verified: installation
+on a physical phone, and Google sign-in inside an installed iOS app.
+
+## Rule-based resume coach — December 2026
+
+The resume coach now includes a writing review that runs entirely in the
+browser, with no AI or network calls (`src/services/resumeCoach/`). It checks
+contact details, the summary, experience wording (duty phrasing, tense, action
+verbs, missing numbers, passive voice, length), spelling and spacing, dates,
+ordering and gaps, skills, projects and overall length. Results are a score per
+area and a prioritised list of suggestions. Mechanical corrections (spelling,
+spacing, capitals, duplicate skills, punctuation style) can be applied in one
+step; wording rewrites are offered one at a time. Every applied change is a
+separate undo step, and any suggestion can be ignored.
+
+Word lists and patterns live in `lexicon.js`; add to them to extend coverage.
+The rules are English-only heuristics and can be wrong, which is why wording
+checks are low severity and ignorable. The score reflects these conventions
+only; it is not an ATS score or a hiring prediction. Covered by
+`tests/resume-coach.test.js` and a browser scenario.
+
+## Neumorphic theme — December 2026
+
+The app uses a soft, raised-surface ("neumorphic") look: a lavender surface,
+raised tiles, pressed-in fields, and a deep indigo panel for headers and the
+bottom bar.
+
+- Colours and shadows are in `src/design/tokens.js` (`neu`), and the Material UI
+  rules shared by the app theme and the editor theme (light and dark) are in
+  `src/design/neumorphic.js`. Reusable pieces are in `src/components/Neu/`:
+  `NightPanel`/`CurvedSheet` (indigo header with the light sheet curving over it),
+  `NotchBar` (top bar with the avatar in a centre bump), `Dock` (bottom bar that
+  dips around a floating centre button, light or night tone) and `Tile`.
+- Raised and pressed shapes only work on the surface colour, so use `neu.base`
+  or `neu.face` for backgrounds instead of white.
+- Resume documents are rendered with their own frozen theme
+  (`src/theme/documentTheme.js`), so the app's look never changes a resume on
+  screen, in print or in a shared link.
+- Text colours meet WCAG AA on the surface. Inputs and selected items keep a
+  visible outline as well as a shadow, because shadow-only neumorphism does not
+  give controls a 3:1 boundary.

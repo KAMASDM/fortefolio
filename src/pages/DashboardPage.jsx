@@ -7,7 +7,6 @@ import {
   Typography,
   Button,
   IconButton,
-  Paper,
   Divider,
   Tooltip,
   Grid,
@@ -26,10 +25,10 @@ import {
   ListItemText,
   Alert,
   Snackbar,
-  useTheme,
-  useMediaQuery,
   InputAdornment,
-  ButtonGroup,
+  ToggleButton,
+  ToggleButtonGroup,
+  LinearProgress,
   Skeleton,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -42,26 +41,28 @@ import {
   Sort as SortIcon,
   Search as SearchIcon,
   Visibility as VisibilityIcon,
-  CalendarToday as CalendarIcon,
   ExitToApp as LogoutIcon,
   Close as CloseIcon,
   KeyboardArrowDown as KeyboardArrowDownIcon,
   KeyboardArrowUp as KeyboardArrowUpIcon,
   GridView as GridViewIcon,
   ViewList as ListViewIcon,
-  AutoAwesome as AutoAwesomeIcon,
-  AutoAwesomeMotion as AutoAwesomeMotionIcon,
   PublicOff as PublicOffIcon,
+  HomeRounded as HomeRoundedIcon,
 } from "@mui/icons-material";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import CreateResumeDialog from "../components/DashboardPage/CreateResumeDialog";
 import ForteFolioLogo from "../components/DashboardPage/ForteFolioLogo";
 import AnimatedBackground from "../components/DashboardPage/AnimatedBackground";
-import StatCard from "../components/DashboardPage/StatCard";
+import { NightPanel, CurvedSheet } from "../components/Neu/NightPanel";
+import { nightRaised, nightField } from "../design/neumorphic";
+import Tile from "../components/Neu/Tile";
 import FloatingElements from "../components/DashboardPage/FloatingElements";
 import ResumeListItem from "../components/DashboardPage/ResumeListItem";
-import ResumeCard from "../components/DashboardPage/ResumeCard";
+import ResumeTile from "../components/DashboardPage/ResumeTile";
+import Dock from "../components/Neu/Dock";
+import NotchBar from "../components/Neu/NotchBar";
 import EmptyState from "../components/DashboardPage/EmptyState";
 import { useDashboardResumes } from "../hooks/useDashboardResumes";
 import {
@@ -71,23 +72,11 @@ import {
   unpublishResume,
 } from "../services/resumeService";
 
-const lavenderPalette = {
-  light: "#EAE4F7",
-  soft: "#D8CCF0",
-  medium: "#B9A5E3",
-  primary: "#9D88D9",
-  deep: "#7F68C9",
-  text: "#4A3B77",
-  darkText: "#2E2152",
-  gradient: "linear-gradient(135deg, #B9A5E3 0%, #7F68C9 100%)",
-  accentGradient: "linear-gradient(45deg, #A190DD 30%, #7F68C9 90%)",
-};
 
+import { gradients, lavenderPalette, neu } from "../design/tokens";
 function DashboardPage() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("lastModified");
@@ -113,7 +102,13 @@ function DashboardPage() {
     type: "success",
   });
   const [isCreating, setIsCreating] = useState(false);
-  const [viewMode, setViewMode] = useState("list");
+  // Phones open on the icon-tile grid; wider screens on the detailed list.
+  const [viewMode, setViewMode] = useState(() =>
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(max-width: 599.95px)").matches
+      ? "grid"
+      : "list",
+  );
   const {
     resumes,
     filteredResumes,
@@ -306,6 +301,30 @@ function DashboardPage() {
       ));
 
   const renderResumeList = () => {
+    if (isLoading && viewMode === "grid") {
+      return (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(3, minmax(0, 1fr))",
+              sm: "repeat(auto-fill, minmax(124px, 1fr))",
+            },
+            columnGap: { xs: 2, sm: 3.5 },
+            rowGap: { xs: 3, sm: 4 },
+          }}
+        >
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <Skeleton
+              key={index}
+              variant="rounded"
+              sx={{ aspectRatio: "1", height: "auto", borderRadius: "28%" }}
+            />
+          ))}
+        </Box>
+      );
+    }
+
     if (isLoading) {
       return (
         <Grid container spacing={3}>
@@ -434,18 +453,26 @@ function DashboardPage() {
           transition={{ duration: 0.3 }}
         >
           {viewMode === "grid" ? (
-            <Grid container spacing={3}>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "repeat(3, minmax(0, 1fr))",
+                  sm: "repeat(auto-fill, minmax(124px, 1fr))",
+                },
+                columnGap: { xs: 2, sm: 3.5 },
+                rowGap: { xs: 3, sm: 4 },
+              }}
+            >
               {filteredResumes.map((resume) => (
-                <Grid item xs={12} sm={6} md={4} key={resume.id}>
-                  <ResumeCard
-                    resume={resume}
-                    onEdit={handleEdit}
-                    onPreview={handlePreview}
-                    onContextMenu={handleContextMenu}
-                  />
-                </Grid>
+                <ResumeTile
+                  key={resume.id}
+                  resume={resume}
+                  onEdit={handleEdit}
+                  onContextMenu={handleContextMenu}
+                />
               ))}
-            </Grid>
+            </Box>
           ) : (
             <Box>
               {filteredResumes.map((resume) => (
@@ -465,273 +492,129 @@ function DashboardPage() {
   };
 
 
+  const firstName = (currentUser?.displayName || "").trim().split(/\s+/)[0];
+  const completion = stats.total
+    ? Math.round((stats.completed / stats.total) * 100)
+    : 0;
+
   return (
     <>
       <AnimatedBackground />
       <FloatingElements />
-      <Box
-        component={motion.div}
-        initial={{ y: -20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.6 }}
-        sx={{}}
-      >
-        <Container maxWidth="lg">
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              py: 1.5,
-              flexWrap: "wrap",
-            }}
-          >
-            <Box
-              component={motion.div}
-              initial={{ x: -20, opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                mb: { xs: 1, sm: 0 },
-              }}
-            >
-              <Box
-                component={motion.div}
-                whileHover={{
-                  rotate: [0, -10, 10, -5, 0],
-                  transition: { duration: 0.5 },
-                }}
-                sx={{ mr: 1.5, display: "flex" }}
-              >
-                <ForteFolioLogo />
-              </Box>
+      <NightPanel component="header" sx={{ pt: 0 }}>
+        <NotchBar
+          left={
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0 }}>
+              <ForteFolioLogo />
               <Typography
-                variant="h5"
-                component="h1"
+                variant="h6"
+                component="p"
+                noWrap
                 sx={{
+                  display: { xs: "none", sm: "block" },
                   fontWeight: 700,
-                  background: lavenderPalette.gradient,
-                  backgroundClip: "text",
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
+                  color: "#fff",
                 }}
               >
                 MakeMyForte
               </Typography>
             </Box>
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                gap: { xs: 1, sm: 2 },
-                flexWrap: "wrap",
-                justifyContent: { xs: "flex-start", sm: "flex-end" },
-                width: { xs: "100%", sm: "auto" },
-                mt: { xs: 2, sm: 0 },
-              }}
-            >
+          }
+          right={
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
               {currentUser && (
-                <Box
-                  component={motion.div}
-                  whileHover={{ y: -2 }}
-                  transition={{ duration: 0.2 }}
+                <Typography
+                  variant="body2"
+                  noWrap
                   sx={{
-                    display: { xs: "none", md: "flex" },
-                    alignItems: "center",
-                    py: 0.5,
-                    px: 1.5,
-                    borderRadius: 6,
-                    backgroundColor: alpha(lavenderPalette.light, 0.5),
-                    border: `1px solid ${lavenderPalette.soft}`,
-                    order: { xs: 2, sm: 1 },
+                    display: { xs: "none", md: "block" },
+                    color: neu.night.soft,
+                    fontWeight: 500,
+                    maxWidth: 240,
                   }}
                 >
-                  <Typography
-                    variant="body2"
-                    sx={{ mr: 1, color: lavenderPalette.text, fontWeight: 500 }}
-                    noWrap
-                  >
-                    {currentUser.displayName || currentUser.email}
-                  </Typography>
-                  <Tooltip title={currentUser.email || ""}>
-                    <Avatar
-                      src={currentUser.photoURL || undefined}
-                      sx={{
-                        width: 32,
-                        height: 32,
-                        border: `2px solid ${lavenderPalette.medium}`,
-                      }}
-                    />
-                  </Tooltip>
-                </Box>
+                  {currentUser.displayName || currentUser.email}
+                </Typography>
               )}
-              <Tooltip title="Logout">
-                <Box
-                  component={motion.div}
-                  whileHover={{
-                    rotate: [0, 15, 0],
-                    transition: { duration: 0.3 },
+              <Tooltip title="Log out">
+                <IconButton
+                  aria-label="Log out"
+                  onClick={handleLogout}
+                  sx={{
+                    color: neu.night.soft,
+                    width: 40,
+                    height: 40,
+                    ...nightRaised,
+                    "&:hover": { color: "#fff", background: neu.night.face },
+                    "&:active": { boxShadow: neu.night.shadow.pressed },
                   }}
-                  sx={{ order: { xs: 3, sm: 2 } }}
                 >
-                  <IconButton
-                    color="error"
-                    onClick={handleLogout}
-                    size={isMobile ? "small" : "medium"}
-                    sx={{
-                      backgroundColor: "rgba(255,255,255,0.8)",
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.05)",
-                      border: "1px solid rgba(255,82,82,0.1)",
-                      "&:hover": { backgroundColor: "rgba(255,82,82,0.05)" },
-                    }}
-                  >
-                    <LogoutIcon />
-                  </IconButton>
-                </Box>
+                  <LogoutIcon fontSize="small" />
+                </IconButton>
               </Tooltip>
             </Box>
-          </Box>
-        </Container>
-      </Box>
-      <Container maxWidth="lg" sx={{ pb: 8, position: "relative", zIndex: 1 }}>
-        {!isMobile && (
-          <Box
-            component={motion.div}
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            sx={{ mb: 4, mt: 4 }}
-          >
-            <Grid container spacing={3}>
-              <StatCard
-                icon={<DescriptionIcon fontSize="large" />}
-                title="Total Resumes"
-                value={stats.total}
-                delay={0.1}
-                color={lavenderPalette.deep}
-              />
-              <StatCard
-                icon={<CalendarIcon fontSize="large" />}
-                title="Updated Recently"
-                value={stats.recent}
-                delay={0.2}
-                color="#7c4dff"
-              />
-              <StatCard
-                icon={<AutoAwesomeIcon fontSize="large" />}
-                title="Completed"
-                value={stats.completed}
-                delay={0.3}
-                color="#00bfa5"
-              />
-            </Grid>
-          </Box>
-        )}
-        <Box
-          component={motion.div}
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-          sx={{
-            mb: 3,
-            position: { xs: "sticky", sm: "static" },
-            top: { xs: 0 },
-            zIndex: { xs: 1100 },
-          }}
+          }
         >
-          <Paper
-            elevation={0}
-            sx={{
-              p: { xs: 1.5, sm: 2.5 },
-              borderRadius: 4,
-              backgroundColor: "rgba(255, 255, 255, 0.7)",
-              backdropFilter: "blur(10px)",
-              border: `1px solid ${lavenderPalette.soft}`,
-              boxShadow: `0 8px 25px ${alpha(lavenderPalette.primary, 0.1)}`,
-            }}
-          >
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 2,
-              }}
-            >
-              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                <Typography
-                  variant="h6"
-                  component="h2"
-                  sx={{
-                    fontWeight: 600,
-                    color: lavenderPalette.darkText,
-                    display: "flex",
-                    alignItems: "center",
-                  }}
-                >
-                  <Box
-                    component={motion.div}
-                    animate={{ rotate: [0, 10, 0, -10, 0] }}
-                    transition={{
-                      duration: 5,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                    sx={{ display: { xs: "none", sm: "inline-block" }, mr: 1 }}
-                  >
-                    <AutoAwesomeMotionIcon
-                      sx={{
-                        color: lavenderPalette.deep,
-                        verticalAlign: "middle",
-                        fontSize: 20,
-                      }}
-                    />
-                  </Box>
-                  Your Resumes
-                </Typography>
-                {!isLoading && (
-                  <Chip
-                    label={filteredResumes.length}
-                    size="small"
-                    sx={{
-                      backgroundColor: alpha(lavenderPalette.medium, 0.1),
-                      color: lavenderPalette.deep,
-                      fontWeight: 600,
-                      borderRadius: 4,
-                      border: `1px solid ${alpha(lavenderPalette.medium, 0.3)}`,
-                    }}
-                  />
-                )}
-              </Box>
-              <Box
+          {currentUser && (
+            <Tooltip title={currentUser.email || ""}>
+              <Avatar
+                src={currentUser.photoURL || undefined}
+                alt=""
                 sx={{
-                  display: "flex",
-                  gap: { xs: 0.5, sm: 1.5 },
-                  flexWrap: "wrap",
-                  justifyContent: "flex-end",
+                  width: 54,
+                  height: 54,
+                  fontWeight: 700,
+                  color: "#fff",
+                  background: gradients.glow,
+                  border: `3px solid ${neu.night.base}`,
+                  boxShadow: neu.night.shadow.raisedSm,
                 }}
               >
-                <TextField
-                  id="search-resumes"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search..."
-                  variant="outlined"
-                  size="small"
-                  InputProps={{
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <SearchIcon
-                          fontSize="small"
-                          sx={{ color: lavenderPalette.primary }}
-                        />
-                      </InputAdornment>
-                    ),
-                    endAdornment: searchTerm ? (
-                      <InputAdornment position="end">
+                {(currentUser.displayName || currentUser.email || "?")
+                  .trim()
+                  .charAt(0)
+                  .toUpperCase()}
+              </Avatar>
+            </Tooltip>
+          )}
+        </NotchBar>
+        <Container maxWidth="lg">
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+              alignItems: "center",
+              gap: { xs: 2.5, md: 6 },
+              pt: { xs: 6.5, md: 8 },
+              pb: { xs: 1, md: 2 },
+            }}
+          >
+            <Box>
+              <Typography
+                variant="h4"
+                component="h1"
+                sx={{ fontWeight: 800, color: "#fff", letterSpacing: "-0.02em" }}
+              >
+                {firstName ? `Hi, ${firstName}` : "Welcome back"}
+              </Typography>
+              <Typography sx={{ color: neu.night.soft, mt: 0.5, mb: 2.5 }}>
+                {stats.total
+                  ? "Pick up where you left off, or start something new."
+                  : "Create your first resume to get started."}
+              </Typography>
+              <TextField
+                id="search-resumes"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Search..."
+                variant="outlined"
+                size="small"
+                fullWidth
+                inputProps={{ "aria-label": "Search resumes" }}
+                InputProps={{
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      {searchTerm ? (
                         <IconButton
                           aria-label="clear search"
                           onClick={() => setSearchTerm("")}
@@ -740,142 +623,174 @@ function DashboardPage() {
                         >
                           <CloseIcon fontSize="small" />
                         </IconButton>
-                      </InputAdornment>
-                    ) : null,
-                    sx: {
-                      borderRadius: 6,
-                      backgroundColor: "rgba(255,255,255,0.8)",
-                      "&.Mui-focused": {
-                        boxShadow: `0 0 0 3px ${alpha(
-                          lavenderPalette.medium,
-                          0.2
-                        )}`,
-                      },
-                    },
-                  }}
-                  sx={{
-                    width: { xs: "100%", sm: "auto" },
-                    order: { xs: 3, sm: 0 },
-                  }}
-                />
-                <Button
-                  size="small"
-                  startIcon={<SortIcon />}
-                  variant="outlined"
-                  onClick={handleSortMenuOpen}
-                  sx={{
-                    borderRadius: 6,
-                    textTransform: "none",
-                    fontWeight: 500,
-                    color: lavenderPalette.deep,
-                    borderColor: lavenderPalette.medium,
-                    backgroundColor: "rgba(255,255,255,0.8)",
-                    "&:hover": {
-                      borderColor: lavenderPalette.deep,
-                      backgroundColor: alpha(lavenderPalette.medium, 0.1),
-                    },
-                  }}
-                >
-                  Sort
-                </Button>
-                <ButtonGroup
-                  variant="outlined"
-                  size="small"
-                  sx={{
-                    borderRadius: 6,
-                    overflow: "hidden",
-                    "& .MuiButton-root": {
-                      borderColor: lavenderPalette.medium,
-                      color: lavenderPalette.text,
-                      backgroundColor: "rgba(255,255,255,0.8)",
-                      "&:hover": {
-                        borderColor: lavenderPalette.deep,
-                        backgroundColor: alpha(lavenderPalette.medium, 0.1),
-                      },
-                      "&.Mui-selected, &.Mui-selected:hover": {
-                        background: lavenderPalette.gradient,
-                        color: "white",
-                        borderColor: lavenderPalette.deep,
-                      },
-                    },
-                  }}
-                >
-                  <Tooltip title="List View">
-                    <Button
-                      onClick={() => setViewMode("list")}
-                      className={viewMode === "list" ? "Mui-selected" : ""}
-                      sx={{
-                        borderTopRightRadius: 0,
-                        borderBottomRightRadius: 0,
-                      }}
-                    >
-                      <ListViewIcon />
-                    </Button>
-                  </Tooltip>
-                  <Tooltip title="Grid View">
-                    <Button
-                      onClick={() => setViewMode("grid")}
-                      className={viewMode === "grid" ? "Mui-selected" : ""}
-                      sx={{
-                        borderTopLeftRadius: 0,
-                        borderBottomLeftRadius: 0,
-                      }}
-                    >
-                      <GridViewIcon />
-                    </Button>
-                  </Tooltip>
-                </ButtonGroup>
-                <Box
-                  component={motion.div}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  sx={{
-                    width: { xs: "100%", sm: "auto" },
-                    order: { xs: 0, sm: 4 },
-                  }}
-                >
-                  <Button
-                    variant="contained"
-                    startIcon={<AddIcon />}
-                    onClick={handleCreateDialogOpen}
-                    size="small"
-                    sx={{
-                      borderRadius: 6,
-                      background: lavenderPalette.gradient,
-                      boxShadow: `0 4px 12px ${alpha(
-                        lavenderPalette.deep,
-                        0.2
-                      )}`,
-                      textTransform: "none",
-                      fontWeight: 600,
-                      pl: 2,
-                      pr: 2.5,
-                      py: 1,
-                      width: "100%",
-                      "&:hover": {
-                        boxShadow: `0 6px 16px ${alpha(
-                          lavenderPalette.deep,
-                          0.3
-                        )}`,
-                      },
-                    }}
+                      ) : (
+                        <SearchIcon fontSize="small" />
+                      )}
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{
+                  maxWidth: { md: 420 },
+                  ...nightField,
+                  "& .MuiOutlinedInput-input": { py: 1.4, pl: 2.5 },
+                }}
+              />
+            </Box>
+
+            <Box
+              sx={{
+                p: { xs: 2.5, sm: 3 },
+                borderRadius: { xs: "28px", sm: "32px" },
+                ...nightRaised,
+                boxShadow: `${neu.night.shadow.raisedLg}, inset 0 1px 0 rgba(191, 173, 255, 0.35)`,
+              }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+                <Tile tone="night" size={52} sx={{ background: neu.night.sunken }}>
+                  <DescriptionIcon sx={{ color: "#D9A8FF" }} />
+                </Tile>
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography
+                    variant="h5"
+                    component="h2"
+                    sx={{ fontWeight: 800, color: "#fff", lineHeight: 1.15 }}
                   >
-                    Create New
-                  </Button>
+                    My resumes
+                  </Typography>
+                  <Typography variant="body2" sx={{ color: neu.night.muted }}>
+                    {stats.total} {stats.total === 1 ? "resume" : "resumes"},{" "}
+                    {stats.recent} updated recently
+                  </Typography>
                 </Box>
               </Box>
+              <LinearProgress
+                variant="determinate"
+                value={completion}
+                aria-label="Share of resumes that are complete"
+                sx={{
+                  mt: 3,
+                  height: 6,
+                  backgroundColor: neu.night.sunken,
+                  boxShadow: neu.night.shadow.pressed,
+                  "& .MuiLinearProgress-bar": { boxShadow: neu.night.shadow.glow },
+                }}
+              />
+              <Typography
+                variant="caption"
+                sx={{ display: "block", textAlign: "right", mt: 1, color: neu.night.muted }}
+              >
+                {stats.completed} of {stats.total} complete
+              </Typography>
             </Box>
-          </Paper>
-        </Box>
-        <Box
-          component={motion.div}
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
+          </Box>
+        </Container>
+      </NightPanel>
+
+      <CurvedSheet component="main">
+        <Container
+          maxWidth="lg"
+          sx={{
+            pt: { xs: 3, sm: 4 },
+            pb: {
+              xs: "calc(112px + env(safe-area-inset-bottom))",
+              sm: "calc(64px + env(safe-area-inset-bottom))",
+            },
+            minHeight: "50vh",
+          }}
         >
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 2,
+              mb: 3,
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+              <Typography
+                variant="h6"
+                component="h2"
+                sx={{ fontWeight: 700, color: lavenderPalette.darkText }}
+              >
+                Your Resumes
+              </Typography>
+              {!isLoading && (
+                <Chip label={filteredResumes.length} size="small" />
+              )}
+            </Box>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+              <Button
+                size="small"
+                startIcon={<SortIcon />}
+                variant="outlined"
+                onClick={handleSortMenuOpen}
+              >
+                Sort
+              </Button>
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                value={viewMode}
+                onChange={(_, value) => value && setViewMode(value)}
+                aria-label="Layout"
+              >
+                <ToggleButton value="list" aria-label="List View">
+                  <Tooltip title="List View">
+                    <ListViewIcon fontSize="small" />
+                  </Tooltip>
+                </ToggleButton>
+                <ToggleButton value="grid" aria-label="Grid View">
+                  <Tooltip title="Grid View">
+                    <GridViewIcon fontSize="small" />
+                  </Tooltip>
+                </ToggleButton>
+              </ToggleButtonGroup>
+              <Button
+                variant="contained"
+                startIcon={<AddIcon />}
+                onClick={handleCreateDialogOpen}
+                sx={{ display: { xs: "none", sm: "inline-flex" }, borderRadius: 999, px: 2.5 }}
+              >
+                Create New
+              </Button>
+            </Box>
+          </Box>
           {renderResumeList()}
-        </Box>
-      </Container>
+        </Container>
+      </CurvedSheet>
+
+      {/* Phone: the dock keeps the primary action in the thumb zone. */}
+      <Dock
+        label="Dashboard"
+        sx={{ display: { xs: "flex", sm: "none" } }}
+        left={[
+          {
+            key: "resumes",
+            label: "Resumes",
+            icon: <HomeRoundedIcon />,
+            selected: true,
+            onClick: () => window.scrollTo({ top: 0, behavior: "smooth" }),
+          },
+        ]}
+        right={[
+          {
+            key: "search",
+            label: "Search",
+            icon: <SearchIcon />,
+            onClick: () => {
+              window.scrollTo({ top: 0, behavior: "smooth" });
+              document.getElementById("search-resumes")?.focus({ preventScroll: true });
+            },
+          },
+        ]}
+        center={{
+          label: "Create New",
+          icon: <AddIcon sx={{ fontSize: 30 }} />,
+          onClick: handleCreateDialogOpen,
+        }}
+      />
       <CreateResumeDialog
         open={createDialog}
         onClose={handleCreateDialogClose}

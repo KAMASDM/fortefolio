@@ -14,18 +14,8 @@ import FloatingElements from "../FloatingElements";
 import ForteFolioLogo from "../ForteFolioLogo";
 import { useNavigate } from "react-router-dom";
 
-const lavenderPalette = {
-  light: "#EAE4F7",
-  soft: "#D8CCF0",
-  medium: "#B9A5E3",
-  primary: "#9D88D9",
-  deep: "#7F68C9",
-  text: "#4A3B77",
-  darkText: "#2E2152",
-  gradient: "linear-gradient(135deg, #B9A5E3 0%, #7F68C9 100%)",
-  accentGradient: "linear-gradient(45deg, #A190DD 30%, #7F68C9 90%)",
-};
 
+import { lavenderPalette, neu } from "../../../design/tokens";
 function AboutUsPage() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -98,10 +88,9 @@ function AboutUsPage() {
           sx={{
             p: { xs: 3, sm: 5 },
             borderRadius: 4,
-            backgroundColor: "rgba(255, 255, 255, 0.7)",
-            backdropFilter: "blur(10px)",
-            border: `1px solid ${lavenderPalette.soft}`,
-            boxShadow: `0 8px 25px rgba(157, 136, 217, 0.1)`,
+            backgroundColor: neu.base,
+            border: "0",
+            boxShadow: neu.shadow.raised,
           }}
         >
           <Box
@@ -253,8 +242,8 @@ function AboutUsPage() {
                   p: 2,
                   borderRadius: 3,
                   backgroundColor: lavenderPalette.light,
-                  border: `1px solid ${lavenderPalette.medium}`,
-                  boxShadow: `0 4px 10px rgba(157, 136, 217, 0.1)`,
+                  border: "0",
+                  boxShadow: neu.shadow.raised,
                   flex: 1,
                   minWidth: isMobile ? "100%" : "20%",
                 }}

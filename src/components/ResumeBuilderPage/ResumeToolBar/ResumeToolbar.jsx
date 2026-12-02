@@ -22,10 +22,11 @@ export const ResumeToolbar = ({
         display: "flex",
         flexDirection: { xs: "column", sm: "row" },
         justifyContent: "space-between",
-        alignItems: "center",
-        p: { xs: 1.5, sm: 2 },
+        alignItems: { xs: "stretch", sm: "center" },
+        p: { xs: 0, sm: 2 },
+        pb: { xs: 1.5, sm: 2 },
         borderColor: "divider",
-        gap: 2,
+        gap: { xs: 1, sm: 2 },
       }}
       className="no-print"
     >
@@ -35,14 +36,6 @@ export const ResumeToolbar = ({
           startIcon={<ArrowBack />}
           onClick={onBack}
           size={isMobile ? "small" : "medium"}
-          sx={{
-            color: lavenderPalette.primary,
-            borderColor: lavenderPalette.primary,
-            "&:hover": {
-              backgroundColor: lavenderPalette.light,
-              borderColor: lavenderPalette.deep,
-            },
-          }}
         >
           {isMobile ? "Back" : "Edit Resume"}
         </Button>
@@ -51,7 +44,7 @@ export const ResumeToolbar = ({
           component="h1"
           sx={{
             fontWeight: 600,
-            color: lavenderPalette.darkText,
+            color: "text.primary",
             display: { xs: "none", md: "block" },
           }}
         >
@@ -61,11 +54,15 @@ export const ResumeToolbar = ({
 
       <Box
         sx={{
-          display: "flex",
-          gap: 1.5,
+          // Three equal buttons in one row on phones, instead of wrapping.
+          display: { xs: "grid", sm: "flex" },
+          gridTemplateColumns: "1fr 1.2fr 1.2fr",
+          gap: { xs: 1, sm: 1.5 },
           alignItems: "center",
           flexWrap: "wrap",
-          justifyContent: { xs: "space-between", sm: "flex-end" },
+          justifyContent: "flex-end",
+          "& .MuiButton-root": { px: { xs: 1, sm: 2 }, whiteSpace: "nowrap" },
+          "& .MuiButton-endIcon": { display: { xs: "none", sm: "inherit" } },
         }}
       >
         <Button
@@ -73,15 +70,7 @@ export const ResumeToolbar = ({
           startIcon={<FormatColorFill />}
           onClick={handleColorMenuOpen}
           size={isMobile ? "small" : "medium"}
-          sx={{
-            color: lavenderPalette.text,
-            borderColor: lavenderPalette.soft,
-            "&:hover": {
-              backgroundColor: lavenderPalette.light,
-              borderColor: lavenderPalette.primary,
-              color: lavenderPalette.deep,
-            },
-          }}
+          sx={{ color: "text.primary" }}
         >
           Color
         </Button>

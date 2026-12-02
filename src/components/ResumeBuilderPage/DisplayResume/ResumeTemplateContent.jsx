@@ -1,6 +1,8 @@
 import { documentData } from "../../../services/resumeDocument";
 import { hasSectionContent } from "../../../services/resumeInsights";
 import { Box } from "@mui/material";
+import { ThemeProvider } from "@mui/material/styles";
+import { documentTheme } from "../../../theme/documentTheme";
 import { ModernTemplate } from "../Templates/ModernTemplate";
 import {
   ModernNeoTemplate,
@@ -129,7 +131,10 @@ export const ResumeTemplateContent = ({
         ...(!editMode ? { "& button": { display: "none" } } : {}),
       }}
     >
-      <TemplateComponent {...commonProps} />
+      {/* Resume documents never inherit the app's look. */}
+      <ThemeProvider theme={documentTheme}>
+        <TemplateComponent {...commonProps} />
+      </ThemeProvider>
     </Box>
   );
 };

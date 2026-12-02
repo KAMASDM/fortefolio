@@ -1,0 +1,27 @@
+{
+  "version": "1.1.0",
+  "date": "2026-12-03",
+  "title": "A new look, a writing coach and an installable app",
+  "notes": [
+    {
+      "title": "New soft, raised design",
+      "detail": "The home page, dashboard and editor share one look, with a bottom dock on phones for one-thumb navigation."
+    },
+    {
+      "title": "Resume coach",
+      "detail": "A writing review that runs in your browser and offers one-tap fixes you can undo."
+    },
+    {
+      "title": "Template gallery",
+      "detail": "Browse all 24 layouts with live previews of your own resume, with search and categories."
+    },
+    {
+      "title": "Editor header that stays put",
+      "detail": "Progress, save status, undo, import and backup stay in view while the fields scroll."
+    },
+    {
+      "title": "Install as an app",
+      "detail": "Add MakeMyForte to your home screen. It opens full screen and keeps working offline."
+    }
+  ]
+}

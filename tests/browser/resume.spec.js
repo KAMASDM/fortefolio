@@ -156,6 +156,7 @@ test("all 24 templates render without runtime errors", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/resume/demo?view=preview");
+  await page.getByRole("button", { name: /Browse all 24 templates/ }).click();
   for (const label of [
     "Modern",
     "Modern Neo",
@@ -211,10 +212,12 @@ test("Minimal reorders sections and hides them across preview and exports", asyn
   page,
 }) => {
   await page.goto("/resume/demo?view=preview");
+  await page.getByRole("button", { name: /Browse all 24 templates/ }).click();
   await page.getByLabel("Find a template").fill("Minimal");
   await page
     .getByRole("button", { name: "Use Minimal template", exact: true })
     .click();
+  await page.getByRole("button", { name: "Done", exact: true }).click();
   await page
     .getByRole("button", { name: "Move Experience up", exact: true })
     .click();
@@ -276,6 +279,8 @@ test("AI failure leaves existing resume text intact", async ({ page }) => {
     }),
   );
   await page.goto("/resume/demo?step=personalInfo");
+  // Wait for the saved resume to load before capturing the baseline.
+  await expect(page.locator("textarea[name=summary]")).not.toHaveValue("");
   const original = await page.locator("textarea[name=summary]").inputValue();
   await page.getByRole("button", { name: /Resume coach/ }).click();
   await page
@@ -346,4 +351,129 @@ test("contact delivery failure preserves the user's message", async ({ page }) =
   await page.locator('button[type="submit"]').click();
   await expect(page.getByRole("alert")).toContainText("Contact delivery isn't enabled here");
   await expect(page.getByRole("textbox", { name: "Your Message", exact: true })).toHaveValue("Please help me improve my resume template.");
+});
+
+test("landing page renders every section without runtime errors", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { level: 1, name: /proud to send/i }),
+  ).toBeVisible();
+  for (const id of ["features", "templates", "assistant", "privacy", "faq"]) {
+    await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+    await expect(page.locator(`#${id}`)).toBeVisible();
+  }
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(errors).toEqual([]);
+});
+
+test("resume coach reviews wording locally and applies fixes that can be undone", async ({
+  page,
+}) => {
+  const requests = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/.netlify/functions/")) requests.push(request.url());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/resume/demo?step=experience");
+  const bullet = page.getByPlaceholder("Responsibility #1");
+  await expect(bullet).toHaveValue(/Redesigned onboarding/);
+  await bullet.fill("responsible for managing the the developement of 3 apps");
+  await page.getByRole("button", { name: /Resume coach/ }).click();
+  const review = page.getByTestId("resume-coach-review");
+  await expect(review.getByText("Writing review")).toBeVisible();
+  await expect(
+    review.getByText("“Responsible for” describes a duty, not what you did"),
+  ).toBeVisible();
+
+  await review.getByRole("button", { name: /Apply 3 quick fixes/ }).click();
+  await expect(bullet).toHaveValue("Responsible for managing the development of 3 apps");
+
+  await review.getByRole("button", { name: "Start with “Manage”" }).click();
+  await expect(bullet).toHaveValue("Manage the development of 3 apps");
+  await expect(review.getByText(/describes a duty/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Undo last edit" }).click();
+  await expect(bullet).toHaveValue("Responsible for managing the development of 3 apps");
+
+  const ignore = review.getByRole("button", { name: /^Ignore: “Responsible for”/ });
+  await ignore.click();
+  await expect(review.getByText(/describes a duty/)).toHaveCount(0);
+  await review.getByRole("button", { name: /Restore 1 ignored/ }).click();
+  await expect(review.getByText(/describes a duty/)).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  expect(requests).toEqual([]);
+});
+
+test("template gallery filters, searches and steps through layouts", async ({
+  page,
+}) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/resume/demo?view=preview");
+  await page.getByRole("button", { name: "Customize your resume" }).click();
+
+  // Quick switching without opening the gallery.
+  await page.getByRole("button", { name: "Next template" }).click();
+  await expect(page.getByText("2 of 24")).toBeVisible();
+  await page.getByRole("button", { name: "Previous template" }).click();
+  await expect(page.getByText("1 of 24")).toBeVisible();
+
+  await page.getByRole("button", { name: /Browse all 24 templates/ }).click();
+  const gallery = page.getByRole("dialog", { name: "Choose a template" });
+  await expect(gallery.getByRole("button", { name: /^Use .* template$/ })).toHaveCount(24);
+  await gallery.getByRole("button", { name: /^Regional/ }).click();
+  await expect(gallery.getByRole("button", { name: /^Use .* template$/ })).toHaveCount(6);
+
+  await gallery.getByLabel("Find a template").fill("zzz");
+  await expect(gallery.getByText(/No templates match/)).toBeVisible();
+  await gallery.getByRole("button", { name: "Show all templates" }).click();
+  await expect(gallery.getByRole("button", { name: /^Use .* template$/ })).toHaveCount(24);
+
+  const classic = gallery.getByRole("button", { name: "Use Classic template", exact: true });
+  await classic.click();
+  await expect(classic).toHaveAttribute("aria-pressed", "true");
+  await expect(gallery.getByRole("status")).toContainText("Classic");
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  await gallery.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(gallery).toBeHidden();
+  await expect(page.getByText("16 of 24")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("update card lists what is new and the install card can be put off", async ({
+  page,
+}) => {
+  await page.goto("/dashboard?pwa=update");
+  const update = page.getByRole("region", { name: "App update" });
+  await expect(update.getByRole("heading", { name: /Update available/ })).toBeVisible();
+  await expect(update.getByRole("listitem").first()).toBeVisible();
+  await expect(update.getByRole("button", { name: "Update now" })).toBeVisible();
+  await update.getByRole("button", { name: "Later", exact: true }).click();
+  await expect(update).toHaveCount(0);
+
+  await page.goto("/dashboard?pwa=install");
+  const install = page.getByRole("region", { name: "Install the app" });
+  await expect(install.getByRole("button", { name: "Install", exact: true })).toBeVisible();
+  await install.getByRole("button", { name: "Not now", exact: true }).click();
+  await expect(install).toHaveCount(0);
+  expect(
+    await page.evaluate(() => localStorage.getItem("pwa.installDismissedAt")),
+  ).not.toBeNull();
 });

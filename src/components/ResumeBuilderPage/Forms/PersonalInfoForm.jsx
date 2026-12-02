@@ -161,7 +161,7 @@ const PersonalInfoForm = ({ data, updateData, externalErrors }) => {
           >
             <PersonIcon />
           </Avatar>
-          <Typography variant="h5" component="h2" sx={{ color: lavenderPalette.text }}>
+          <Typography variant="h5" component="h2" sx={{ color: "text.secondary" }}>
             Personal Information
           </Typography>
         </Box>
@@ -419,17 +419,14 @@ const PersonalInfoForm = ({ data, updateData, externalErrors }) => {
   );
 };
 
+// A raised panel cut from the page surface; shadows come from the theme.
 const sectionStyle = {
-  p: 3,
+  p: { xs: 2.5, sm: 3 },
   mb: 4,
-  borderRadius: 2,
-  border: "1px solid",
-  borderColor: lavenderPalette.primary,
-  backgroundColor: "#fff",
-  transition: "border-color 0.3s ease",
-  "&:hover": {
-    borderColor: lavenderPalette.deep,
-  },
+  borderRadius: "28px",
+  bgcolor: "background.paper",
+  boxShadow: 3,
+  position: "relative",
 };
 
 const SectionTitle = ({ icon, label }) => (

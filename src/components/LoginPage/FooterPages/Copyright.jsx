@@ -14,18 +14,8 @@ import FloatingElements from "../FloatingElements";
 import AnimatedBackground from "../AnimatedBackground";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 
-const lavenderPalette = {
-  light: "#EAE4F7",
-  soft: "#D8CCF0",
-  medium: "#B9A5E3",
-  primary: "#9D88D9",
-  deep: "#7F68C9",
-  text: "#4A3B77",
-  darkText: "#2E2152",
-  gradient: "linear-gradient(135deg, #B9A5E3 0%, #7F68C9 100%)",
-  accentGradient: "linear-gradient(45deg, #A190DD 30%, #7F68C9 90%)",
-};
 
+import { lavenderPalette, neu } from "../../../design/tokens";
 const Copyright = () => {
   const theme = useTheme();
   const currentYear = new Date().getFullYear();
@@ -113,8 +103,8 @@ const Copyright = () => {
               p: { xs: 3, sm: 5 },
               borderRadius: theme.shape.borderRadius * 1,
               backgroundColor: theme.palette.background.paper,
-              boxShadow: `0 10px 30px rgba(0, 0, 0, 0.1)`,
-              border: `1px solid ${lavenderPalette.soft}`,
+              boxShadow: neu.shadow.raised,
+              border: "0",
               mb: 4,
             }}
           >

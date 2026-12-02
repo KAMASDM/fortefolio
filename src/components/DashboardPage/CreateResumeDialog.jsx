@@ -19,18 +19,9 @@ import {
 } from "@mui/icons-material";
 import { motion } from "framer-motion";
 
-const lavenderPalette = {
-  light: "#EAE4F7",
-  soft: "#D8CCF0",
-  medium: "#B9A5E3",
-  primary: "#9D88D9",
-  deep: "#7F68C9",
-  text: "#4A3B77",
-  darkText: "#2E2152",
-  gradient: "linear-gradient(135deg, #B9A5E3 0%, #7F68C9 100%)",
-  accentGradient: "linear-gradient(45deg, #A190DD 30%, #7F68C9 90%)",
-};
 
+
+import { lavenderPalette, neu } from "../../design/tokens";
 const CreateResumeDialog = ({
   open,
   onClose,
@@ -53,9 +44,8 @@ const CreateResumeDialog = ({
       sx: {
         borderRadius: 4,
         overflow: "hidden",
-        background: "rgba(255,255,255,0.95)",
-        backdropFilter: "blur(10px)",
-        boxShadow: `0 25px 50px -12px ${alpha(lavenderPalette.deep, 0.25)}`,
+        backgroundColor: neu.base,
+        boxShadow: neu.shadow.raised,
       },
     }}
     TransitionComponent={Grow}
@@ -82,7 +72,7 @@ const CreateResumeDialog = ({
           width: 120,
           height: 120,
           borderRadius: "50%",
-          background: "rgba(255,255,255,0.1)",
+          backgroundColor: neu.base,
           zIndex: 0,
         }}
       />
@@ -207,21 +197,21 @@ const CreateResumeDialog = ({
                   onClick={() => setSelectedTemplate(template.id)}
                   sx={{
                     p: 1,
+                    // Selected tiles are pressed in and outlined, so the
+                    // choice does not rely on shadow alone.
                     border:
                       selectedTemplate === template.id
                         ? `2px solid ${lavenderPalette.deep}`
-                        : `1px solid ${lavenderPalette.soft}`,
-                    borderRadius: 2,
+                        : "2px solid transparent",
+                    borderRadius: "20px",
                     cursor: "pointer",
-                    transition: "all 0.2s",
-                    backgroundColor:
-                      selectedTemplate === template.id
-                        ? alpha(lavenderPalette.medium, 0.1)
-                        : "white",
+                    transition: "box-shadow 0.2s",
+                    background:
+                      selectedTemplate === template.id ? neu.sunken : neu.face,
                     boxShadow:
                       selectedTemplate === template.id
-                        ? `0 5px 15px ${alpha(lavenderPalette.deep, 0.2)}`
-                        : `0 2px 8px ${alpha(lavenderPalette.medium, 0.1)}`,
+                        ? neu.shadow.pressed
+                        : neu.shadow.raisedSm,
                   }}
                 >
                   <Box
@@ -384,11 +374,11 @@ const CreateResumeDialog = ({
             ml: 1,
             borderRadius: 6,
             background: lavenderPalette.gradient,
-            boxShadow: `0 5px 15px ${alpha(lavenderPalette.deep, 0.2)}`,
+            boxShadow: neu.shadow.raised,
             textTransform: "none",
             fontWeight: 600,
             "&:hover": {
-              boxShadow: `0 8px 20px ${alpha(lavenderPalette.deep, 0.3)}`,
+              boxShadow: neu.shadow.raised,
             },
           }}
         >

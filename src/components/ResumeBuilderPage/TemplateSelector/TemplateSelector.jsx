@@ -1,5 +1,18 @@
-import { useState } from "react";
-import { Box, Paper, Stack, Typography, Chip, TextField } from "@mui/material";
+import { Component, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Box,
+  Button,
+  ButtonBase,
+  Dialog,
+  IconButton,
+  InputAdornment,
+  Skeleton,
+  Stack,
+  TextField,
+  Tooltip,
+  Typography,
+  useTheme,
+} from "@mui/material";
 import {
   Description,
   Article,
@@ -9,10 +22,16 @@ import {
   AccountBalance,
   Timeline,
   Palette as ElegantIcon,
+  CheckCircleRounded,
+  ChevronLeftRounded,
+  ChevronRightRounded,
+  CloseRounded,
+  GridViewRounded,
+  SearchRounded,
 } from "@mui/icons-material";
-import { lavenderPalette } from "../lavenderPalette";
+import { neuSet } from "../../../design/neumorphic";
 
-// Define the color palette for consistency
+// Order matches constants.TEMPLATES, which is how a card maps to a template.
 const templateOptions = [
   {
     label: "Modern",
@@ -200,190 +219,465 @@ const templateOptions = [
   },
 ];
 
+const CATEGORIES = ["All", "Core", "Modern+", "Professional", "Regional"];
+// Templates are laid out for an A4 page at 96 dpi.
+const PAGE_WIDTH = 794;
+
+class ThumbnailBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
+/**
+ * A live, scaled-down render of the user's own resume in one template.
+ * It mounts only once scrolled into view, so opening the gallery stays fast.
+ */
+function TemplateThumbnail({ render, fallback }) {
+  const frame = useRef(null);
+  const [width, setWidth] = useState(0);
+  const [visible, setVisible] = useState(
+    typeof IntersectionObserver === "undefined",
+  );
+
+  useEffect(() => {
+    const node = frame.current;
+    if (!node) return undefined;
+    setWidth(node.clientWidth);
+    const resize =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    resize?.observe(node);
+    const seen =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(
+            (entries) => {
+              if (entries.some((entry) => entry.isIntersecting)) {
+                setVisible(true);
+                seen.disconnect();
+              }
+            },
+            { rootMargin: "300px" },
+          );
+    seen?.observe(node);
+    return () => {
+      resize?.disconnect();
+      seen?.disconnect();
+    };
+  }, []);
+
+  const centred = (
+    <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#6B6485" }}>
+      {fallback}
+    </Box>
+  );
+
+  return (
+    <Box
+      ref={frame}
+      sx={{
+        position: "relative",
+        width: "100%",
+        aspectRatio: "4 / 5",
+        overflow: "hidden",
+        borderRadius: "12px",
+        bgcolor: "#fff",
+        boxShadow: "0 1px 3px rgba(20, 15, 46, 0.18)",
+      }}
+    >
+      {visible && width > 0 && render ? (
+        <ThumbnailBoundary fallback={centred}>
+          <Box
+            aria-hidden
+            inert=""
+            sx={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: PAGE_WIDTH,
+              transform: `scale(${width / PAGE_WIDTH})`,
+              transformOrigin: "top left",
+              pointerEvents: "none",
+              userSelect: "none",
+            }}
+          >
+            {render()}
+          </Box>
+        </ThumbnailBoundary>
+      ) : render ? (
+        <Skeleton variant="rectangular" width="100%" height="100%" />
+      ) : (
+        centred
+      )}
+      {/* Fades the cut-off edge so the crop reads as intentional. */}
+      <Box
+        aria-hidden
+        sx={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 28,
+          background: "linear-gradient(to bottom, rgba(255,255,255,0), #fff)",
+        }}
+      />
+    </Box>
+  );
+}
+
+function TemplateCard({ option, selected, onSelect, render, n }) {
+  return (
+    <ButtonBase
+      // A div with a button role: the live preview inside contains the
+      // template's own (hidden) buttons, which cannot nest in a <button>.
+      component="div"
+      aria-pressed={selected}
+      aria-label={`Use ${option.label} template`}
+      onClick={onSelect}
+      sx={{
+        display: "block",
+        textAlign: "left",
+        p: 1.25,
+        borderRadius: "22px",
+        bgcolor: selected ? n.sunken : "background.paper",
+        boxShadow: selected ? n.shadow.pressed : n.shadow.raisedSm,
+        // The outline carries the selection, not shadow alone.
+        outline: selected ? `2px solid ${n.primary}` : "2px solid transparent",
+        outlineOffset: -2,
+        transition: "box-shadow .2s ease, transform .2s ease",
+        "@media (hover: hover)": {
+          "&:hover": selected
+            ? {}
+            : { boxShadow: n.shadow.raised, transform: "translateY(-3px)" },
+        },
+        "&.Mui-focusVisible": { outline: `3px solid ${n.primary}` },
+      }}
+    >
+      <Box sx={{ position: "relative" }}>
+        <TemplateThumbnail render={render} fallback={option.icon} />
+        {selected && (
+          <Box
+            sx={{
+              position: "absolute",
+              top: 8,
+              right: 8,
+              display: "flex",
+              alignItems: "center",
+              gap: 0.5,
+              pl: 0.5,
+              pr: 1,
+              py: 0.25,
+              borderRadius: 999,
+              bgcolor: n.primary,
+              color: "#fff",
+              fontSize: "0.72rem",
+              fontWeight: 700,
+              boxShadow: "0 4px 10px rgba(20, 15, 46, 0.3)",
+            }}
+          >
+            <CheckCircleRounded sx={{ fontSize: 16 }} />
+            In use
+          </Box>
+        )}
+      </Box>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, px: 0.5 }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.95rem", lineHeight: 1.25 }}>
+            {option.label}
+          </Typography>
+          <Typography noWrap variant="body2" color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+            {option.subtitle}
+          </Typography>
+        </Box>
+        <Box sx={{ display: "flex", color: "text.secondary", flexShrink: 0 }}>
+          {option.icon}
+        </Box>
+      </Stack>
+    </ButtonBase>
+  );
+}
+
 export const TemplateSelector = ({
   activeTab,
   handleTemplateChange,
   isMobile,
+  renderThumbnail,
 }) => {
+  const theme = useTheme();
+  const n = neuSet(theme.palette.mode);
+  const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const currentTemplate = templateOptions[activeTab];
+  const [category, setCategory] = useState("All");
+  const current = templateOptions[activeTab] || templateOptions[0];
+  const total = templateOptions.length;
+
+  const counts = useMemo(
+    () =>
+      Object.fromEntries(
+        CATEGORIES.map((name) => [
+          name,
+          name === "All"
+            ? total
+            : templateOptions.filter((option) => option.category === name).length,
+        ]),
+      ),
+    [total],
+  );
+  const query = search.trim().toLowerCase();
+  const results = templateOptions
+    .map((option, index) => ({ option, index }))
+    .filter(
+      ({ option }) =>
+        (category === "All" || option.category === category) &&
+        (!query ||
+          `${option.label} ${option.subtitle} ${option.category}`
+            .toLowerCase()
+            .includes(query)),
+    );
+
+  const select = (event, index) => handleTemplateChange(event, index);
+  const step = (event, direction) =>
+    select(event, (activeTab + direction + total) % total);
+  const close = () => {
+    setOpen(false);
+    setSearch("");
+    setCategory("All");
+  };
+
+  const pill = (selected) => ({
+    px: 1.75,
+    py: 0.9,
+    borderRadius: 999,
+    fontFamily: "inherit",
+    fontSize: "0.85rem",
+    fontWeight: 700,
+    whiteSpace: "nowrap",
+    color: selected ? n.primary : "text.secondary",
+    bgcolor: selected ? "background.paper" : "transparent",
+    boxShadow: selected ? n.shadow.raisedSm : "none",
+  });
 
   return (
-    <Box
-      sx={{
-        border: "1px solid",
-        borderColor: lavenderPalette.soft,
-        borderRadius: 2,
-        p: { xs: 1.5, sm: 2 },
-        mb: 2,
-        bgcolor: "background.paper",
-      }}
-    >
+    <Box sx={{ mb: 2 }}>
+      <Typography
+        variant="caption"
+        sx={{ fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "text.secondary" }}
+      >
+        Template
+      </Typography>
       <Stack
-        direction={{ xs: "column", sm: "row" }}
-        justifyContent="space-between"
-        alignItems={{ xs: "flex-start", sm: "center" }}
-        spacing={1}
+        direction="row"
+        alignItems="center"
+        gap={1.25}
         sx={{
-          px: 0.5,
-          pb: 1.5,
-          borderBottom: "1px solid",
-          borderColor: lavenderPalette.light,
+          mt: 1,
+          p: 1.25,
+          borderRadius: "20px",
+          bgcolor: n.sunken,
+          boxShadow: n.shadow.pressed,
         }}
       >
-        <Box>
-          <Typography
-            sx={{
-              fontSize: "0.82rem",
-              fontWeight: 700,
-              color: lavenderPalette.text,
-              textTransform: "uppercase",
-              letterSpacing: "0.12em",
-            }}
-          >
-            Template Gallery
+        <Box
+          sx={{
+            width: 44,
+            height: 44,
+            flexShrink: 0,
+            display: "grid",
+            placeItems: "center",
+            borderRadius: "14px",
+            bgcolor: "background.paper",
+            boxShadow: n.shadow.raisedSm,
+            color: n.primary,
+          }}
+        >
+          {current.icon}
+        </Box>
+        <Box sx={{ minWidth: 0, flex: 1 }} aria-live="polite">
+          <Typography noWrap sx={{ fontWeight: 700, lineHeight: 1.25 }}>
+            {current.label}
           </Typography>
-          <Typography
-            sx={{
-              fontSize: "0.92rem",
-              color: lavenderPalette.text,
-              opacity: 0.85,
-            }}
-          >
-            Choose a layout that matches your role and market.
+          <Typography noWrap variant="body2" color="text.secondary" sx={{ fontSize: "0.8rem" }}>
+            {activeTab + 1} of {total}
           </Typography>
         </Box>
-
-        {currentTemplate && (
-          <Chip
-            label={`Selected: ${currentTemplate.label}`}
-            size="small"
-            sx={{
-              bgcolor: lavenderPalette.light,
-              color: lavenderPalette.darkText,
-              fontWeight: 700,
-            }}
-          />
-        )}
+        <Tooltip title="Previous template">
+          <IconButton size="small" aria-label="Previous template" onClick={(e) => step(e, -1)}>
+            <ChevronLeftRounded />
+          </IconButton>
+        </Tooltip>
+        <Tooltip title="Next template">
+          <IconButton size="small" aria-label="Next template" onClick={(e) => step(e, 1)}>
+            <ChevronRightRounded />
+          </IconButton>
+        </Tooltip>
       </Stack>
-
-      <TextField
-        size="small"
+      <Button
         fullWidth
-        label="Find a template"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        sx={{ mt: 2 }}
-      />
-      <Box
-        sx={{
-          mt: 1.5,
-          display: "grid",
-          gridTemplateColumns: isMobile
-            ? "repeat(2, minmax(0, 1fr))"
-            : "repeat(auto-fill, minmax(140px, 1fr))",
-          gap: 1.2,
-          maxHeight: isMobile ? 310 : 360,
-          overflowY: "auto",
-          pr: 0.5,
-          "&::-webkit-scrollbar": {
-            width: "8px",
-          },
-          "&::-webkit-scrollbar-thumb": {
-            backgroundColor: lavenderPalette.soft,
-            borderRadius: "999px",
+        variant="contained"
+        startIcon={<GridViewRounded />}
+        onClick={() => setOpen(true)}
+        sx={{ mt: 1.5 }}
+      >
+        Browse all {total} templates
+      </Button>
+
+      <Dialog
+        open={open}
+        onClose={close}
+        fullScreen={isMobile}
+        fullWidth
+        maxWidth="lg"
+        aria-labelledby="template-gallery-title"
+        PaperProps={{
+          sx: {
+            display: "flex",
+            flexDirection: "column",
+            height: isMobile ? "100%" : "min(880px, calc(100% - 48px))",
+            borderRadius: isMobile ? 0 : undefined,
+            overflow: "hidden",
           },
         }}
       >
-        {templateOptions.map((option, index) => {
-          if (
-            search &&
-            !`${option.label} ${option.subtitle} ${option.category}`
-              .toLowerCase()
-              .includes(search.toLowerCase())
-          )
-            return null;
-          const selected = activeTab === index;
-          return (
-            <Paper
-              key={option.label}
-              component="button"
-              type="button"
-              aria-pressed={selected}
-              aria-label={`Use ${option.label} template`}
-              onClick={(event) => handleTemplateChange(event, index)}
+        <Box sx={{ px: { xs: 2, sm: 3 }, pt: { xs: "calc(16px + env(safe-area-inset-top))", sm: 3 }, pb: 2 }}>
+          <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={2}>
+            <Box>
+              <Typography id="template-gallery-title" variant="h5" component="h2" sx={{ fontWeight: 800 }}>
+                Choose a template
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {renderThumbnail
+                  ? "Each preview shows your own resume. Pick one to apply it; your content stays the same."
+                  : "Pick a layout to apply it; your content stays the same."}
+              </Typography>
+            </Box>
+            <IconButton aria-label="Close template gallery" onClick={close} sx={{ mt: -0.5, mr: -1 }}>
+              <CloseRounded />
+            </IconButton>
+          </Stack>
+
+          <Stack direction={{ xs: "column", md: "row" }} gap={1.5} sx={{ mt: 2 }} alignItems={{ md: "center" }}>
+            <TextField
+              size="small"
+              label="Find a template"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              sx={{ width: { xs: "100%", md: 280 }, flexShrink: 0 }}
+              InputProps={{
+                endAdornment: (
+                  <InputAdornment position="end">
+                    {search ? (
+                      <IconButton size="small" edge="end" aria-label="Clear search" onClick={() => setSearch("")}>
+                        <CloseRounded fontSize="small" />
+                      </IconButton>
+                    ) : (
+                      <SearchRounded fontSize="small" />
+                    )}
+                  </InputAdornment>
+                ),
+              }}
+            />
+            <Box
+              role="group"
+              aria-label="Filter by type"
               sx={{
-                textAlign: "left",
-                p: 1.4,
-                borderRadius: 1.8,
-                cursor: "pointer",
-                border: "1px solid",
-                borderColor: selected
-                  ? lavenderPalette.primary
-                  : lavenderPalette.light,
-                bgcolor: selected ? lavenderPalette.light : "#fff",
-                boxShadow: selected
-                  ? "0 8px 20px rgba(125, 104, 201, 0.24)"
-                  : "0 1px 5px rgba(45, 34, 77, 0.08)",
-                transition: "all 0.22s ease",
-                "&:hover": {
-                  transform: "translateY(-2px)",
-                  boxShadow: "0 8px 16px rgba(45, 34, 77, 0.14)",
-                  borderColor: lavenderPalette.medium,
-                },
+                display: "flex",
+                gap: 0.5,
+                p: 0.5,
+                borderRadius: 999,
+                bgcolor: n.sunken,
+                boxShadow: n.shadow.pressed,
+                overflowX: "auto",
+                scrollbarWidth: "none",
+                "&::-webkit-scrollbar": { display: "none" },
               }}
             >
-              <Stack
-                direction="row"
-                alignItems="center"
-                justifyContent="space-between"
-                spacing={1}
-              >
-                <Box
-                  sx={{
-                    color: selected
-                      ? lavenderPalette.deep
-                      : lavenderPalette.text,
-                  }}
+              {CATEGORIES.map((name) => (
+                <ButtonBase
+                  key={name}
+                  aria-pressed={category === name}
+                  onClick={() => setCategory(name)}
+                  sx={pill(category === name)}
                 >
-                  {option.icon}
-                </Box>
-                <Chip
-                  label={option.category}
-                  size="small"
-                  sx={{
-                    height: 20,
-                    fontSize: "0.66rem",
-                    fontWeight: 700,
-                    bgcolor: selected ? "#fff" : lavenderPalette.light,
-                    color: lavenderPalette.darkText,
-                  }}
+                  {name}
+                  <Box component="span" sx={{ ml: 0.75, opacity: 0.7, fontWeight: 600 }}>
+                    {counts[name]}
+                  </Box>
+                </ButtonBase>
+              ))}
+            </Box>
+          </Stack>
+        </Box>
+
+        <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", px: { xs: 2, sm: 3 }, pt: 1, pb: 3 }}>
+          {results.length === 0 ? (
+            <Box sx={{ textAlign: "center", py: 8 }}>
+              <Typography sx={{ fontWeight: 700 }}>No templates match “{search.trim()}”</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Try a different word, or look through every layout.
+              </Typography>
+              <Button
+                variant="outlined"
+                onClick={() => {
+                  setSearch("");
+                  setCategory("All");
+                }}
+              >
+                Show all templates
+              </Button>
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "repeat(2, minmax(0, 1fr))",
+                  sm: "repeat(3, minmax(0, 1fr))",
+                  md: "repeat(4, minmax(0, 1fr))",
+                  lg: "repeat(5, minmax(0, 1fr))",
+                },
+                gap: { xs: 1.75, sm: 2.5 },
+              }}
+            >
+              {results.map(({ option, index }) => (
+                <TemplateCard
+                  key={option.label}
+                  option={option}
+                  selected={activeTab === index}
+                  onSelect={(event) => select(event, index)}
+                  render={renderThumbnail ? () => renderThumbnail(index) : null}
+                  n={n}
                 />
-              </Stack>
-              <Typography
-                sx={{
-                  mt: 1,
-                  fontWeight: 700,
-                  color: lavenderPalette.darkText,
-                  fontSize: "0.94rem",
-                }}
-              >
-                {option.label}
-              </Typography>
-              <Typography
-                sx={{
-                  mt: 0.4,
-                  fontSize: "0.78rem",
-                  color: lavenderPalette.text,
-                  opacity: 0.9,
-                }}
-              >
-                {option.subtitle}
-              </Typography>
-            </Paper>
-          );
-        })}
-      </Box>
+              ))}
+            </Box>
+          )}
+        </Box>
+
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          gap={2}
+          sx={{
+            px: { xs: 2, sm: 3 },
+            pt: 1.5,
+            pb: { xs: "calc(12px + env(safe-area-inset-bottom))", sm: 2 },
+            borderTop: `1px solid ${n.hairline}`,
+          }}
+        >
+          <Typography variant="body2" color="text.secondary" noWrap role="status">
+            In use: <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>{current.label}</Box>
+          </Typography>
+          <Button variant="contained" onClick={close} sx={{ px: 4, flexShrink: 0 }}>
+            Done
+          </Button>
+        </Stack>
+      </Dialog>
     </Box>
   );
 };

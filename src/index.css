@@ -1,11 +1,9 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap");
 
 :root {
-  font-family: "Poppins";
+  font-family: "Plus Jakarta Sans Variable", "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
   font-weight: 400;
-  color: #424242;
+  color: #140F2E;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -43,21 +41,32 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #9370db;
+  background: #BFADFF;
   border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #7b68ee;
+  background: #9B80FA;
 }
 
-/* Smooth transitions */
-.MuiPaper-root,
-.MuiCard-root,
-.MuiButton-root,
-.MuiTextField-root,
-.MuiChip-root {
-  transition: all 0.3s ease !important;
+html {
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  scroll-padding-top: 80px;
+}
+
+/* Installed-app feel: no rubber-band page pull and no accidental text
+   selection on controls. Content stays selectable. */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: none;
+  }
+  button,
+  [role="button"],
+  a {
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
 
 /* Animations */
@@ -235,5 +244,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
-:focus-visible { outline: 2px solid #7b68ee; outline-offset: 3px; }
+:focus-visible { outline: 2px solid #6442E0; outline-offset: 3px; }
 @media print { .scaled-resume { position: static !important; transform: none !important; margin-left: 0 !important; } }
