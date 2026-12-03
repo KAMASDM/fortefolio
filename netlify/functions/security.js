@@ -23,6 +23,18 @@ const getAllowedOrigins = () => [
     .filter(Boolean),
 ];
 
+// The value is often pasted from a .env file with its wrapping quotes still
+// on. dotenv strips those locally; a hosting dashboard keeps them.
+const parseServiceAccount = (raw) => {
+  let value = String(raw).trim();
+  const quote = value[0];
+  if ((quote === "'" || quote === '"' || quote === "`") && value.endsWith(quote)) {
+    const inner = value.slice(1, -1).trim();
+    if (inner.startsWith("{")) value = inner;
+  }
+  return JSON.parse(value);
+};
+
 const getAdminApp = () => {
   if (getApps().length) return getApp();
 
@@ -33,10 +45,9 @@ const getAdminApp = () => {
   };
 
   if (process.env.FIREBASE_SERVICE_ACCOUNT_JSON) {
-    const serviceAccount = JSON.parse(
-      process.env.FIREBASE_SERVICE_ACCOUNT_JSON
+    options.credential = cert(
+      parseServiceAccount(process.env.FIREBASE_SERVICE_ACCOUNT_JSON)
     );
-    options.credential = cert(serviceAccount);
   } else {
     options.credential = applicationDefault();
   }
@@ -144,6 +155,7 @@ module.exports = {
   getAdminApp,
   getCorsHeaders,
   parseBearerToken,
+  parseServiceAccount,
   rateLimitHeaders,
   withCors,
 };

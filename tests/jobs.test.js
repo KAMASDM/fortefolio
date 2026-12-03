@@ -175,3 +175,14 @@ describe("matching jobs to a resume", () => {
     expect(formatPosted(null)).toBe("");
   });
 });
+
+describe("service account parsing", () => {
+  const { parseServiceAccount } = require("../netlify/functions/security.js");
+  const json = '{"type":"service_account","project_id":"demo","private_key":"a\\nb"}';
+
+  it("accepts the value with or without wrapping quotes", () => {
+    for (const raw of [json, `'${json}'`, `"${json}"`, `  '${json}'\n`])
+      expect(parseServiceAccount(raw)).toEqual({ type: "service_account", project_id: "demo", private_key: "a\nb" });
+    expect(() => parseServiceAccount("'not json'")).toThrow();
+  });
+});
