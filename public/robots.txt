@@ -1,4 +1,9 @@
 User-agent: *
-Disallow:
+Disallow: /dashboard
+Disallow: /resume/
+Disallow: /admin
+Disallow: /preview-only/
+Disallow: /portfolio/
+Disallow: /.netlify/
 
 Sitemap: https://makemyforte.com/sitemap.xml

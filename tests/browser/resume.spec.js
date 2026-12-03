@@ -60,16 +60,45 @@ test("publishing honors privacy and disabling removes the public copy", async ({
   await page.getByRole("button", { name: "Export / Print" }).click();
   await page.getByRole("menuitem", { name: /Publish Public Link/ }).click();
   const dialog = page.getByRole("dialog", { name: "Share your resume" });
+  // The readable part of the link is suggested from the name and job title.
+  await expect(dialog.getByLabel("Link name")).toHaveValue(
+    "alex-morgan-product-designer",
+  );
   await dialog
     .getByRole("button", { name: "Publish resume", exact: true })
     .click();
-  await expect(dialog.getByLabel("Public resume link")).toBeVisible();
-  await page.goto("/preview-only/test-user/demo");
+  const link = dialog.getByLabel("Public resume link");
+  await expect(link).toHaveValue(
+    /\/r\/alex-morgan-product-designer-[a-z0-9]{6}$/,
+  );
+  const slugPath = new URL(await link.inputValue()).pathname;
+
+  // The readable link shows the resume, with the private fields left out.
+  await page.goto(slugPath);
   await expect(
     page.getByText("Published resume", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("+1 555 0100", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Jordan Lee", { exact: true })).toHaveCount(0);
+  await expect(page).toHaveTitle("Alex Morgan, Product Designer | Resume");
+  // Personal data: not listed by search engines unless the owner opts in.
+  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, nofollow",
+  );
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+
+  // The original address keeps working and points at the readable one.
+  await page.goto("/preview-only/test-user/demo");
+  await expect(
+    page.getByText("Published resume", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("+1 555 0100", { exact: true })).toHaveCount(0);
+  await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    `https://makemyforte.com${slugPath}`,
+  );
+
   await page.goto("/resume/demo?view=preview");
   await page.getByRole("button", { name: "Export / Print" }).click();
   await page.getByRole("menuitem", { name: /Publish Public Link/ }).click();
@@ -77,6 +106,12 @@ test("publishing honors privacy and disabling removes the public copy", async ({
   await expect(page.getByLabel("Public resume link")).toHaveCount(0);
   await page.goto("/preview-only/test-user/demo");
   await expect(page.getByText(/This resume isn't public/)).toBeVisible();
+  await page.goto(slugPath);
+  await expect(page.getByText(/This resume isn't public/)).toBeVisible();
+  await expect(page.locator('head meta[name="robots"]')).toHaveAttribute(
+    "content",
+    "noindex, nofollow",
+  );
 });
 
 test("AI import is reviewed before replacing data and can be undone", async ({

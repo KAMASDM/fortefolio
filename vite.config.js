@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import blogManifest from "./scripts/blog-manifest-plugin.mjs";
 
 // Publishes the release notes at /release-notes.json. An older copy of the
 // app that is still open fetches this to show what the waiting update adds.
@@ -21,10 +22,27 @@ const releaseNotes = () => ({
   },
 });
 
+// Emits app.html: a copy of the built index.html. After the build,
+// scripts/prerender.mjs rewrites index.html into the prerendered home page,
+// so the service worker and the signed-in routes need their own neutral,
+// empty shell (no home-page content, canonical or robots tags).
+const appShell = () => ({
+  name: "app-shell",
+  apply: "build",
+  enforce: "post",
+  generateBundle(_options, bundle) {
+    const index = bundle["index.html"];
+    if (!index) return;
+    this.emitFile({ type: "asset", fileName: "app.html", source: index.source });
+  },
+});
+
 export default defineConfig({
   plugins: [
     react(),
+    blogManifest(),
     releaseNotes(),
+    appShell(),
     VitePWA({
       // Registration lives in src/pwa.js so updates are user-approved and the
       // browser-test Vite config (which has no PWA plugin) still resolves.
@@ -75,8 +93,12 @@ export default defineConfig({
       workbox: {
         // The app shell. Font subsets other than Latin and the heavy
         // export chunks are fetched and cached on first use instead.
+        // Only the neutral shell is precached, never index.html or the
+        // prerendered pages (60+ articles), which crawlers need and
+        // returning visitors do not.
         globPatterns: [
-          "**/*.{js,css,html,svg,png,webmanifest}",
+          "**/*.{js,css,svg,png,webmanifest}",
+          "app.html",
           "assets/*-latin-*.woff2",
         ],
         globIgnores: [
@@ -84,11 +106,18 @@ export default defineConfig({
           // Large and only needed when exporting; cached on first use.
           "**/resumePdfExport-*.js",
           "**/exportUtils-*.js",
+          // Only administrators ever open the admin panel.
+          "**/AdminPage-*.js",
+          // Article bodies: one small chunk per post, cached when read.
+          "**/blog-post-*.js",
+          // Only fetched by social networks and link previews.
+          "og-default.png",
         ],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        navigateFallback: "/index.html",
+        navigateFallback: "/app.html",
         // Never answer API calls or Firebase auth helper pages from cache.
-        navigateFallbackDenylist: [/^\/\.netlify\//, /^\/__\//],
+        // Nor files such as /sitemap.xml, /feed.xml and /robots.txt.
+        navigateFallbackDenylist: [/^\/\.netlify\//, /^\/__\//, /\.[a-z0-9]{2,5}$/i],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: false,
@@ -150,7 +179,10 @@ export default defineConfig({
       output: {
         // Force new hashes
         entryFileNames: "assets/[name]-[hash].js",
-        chunkFileNames: "assets/[name]-[hash].js",
+        chunkFileNames: (chunk) =>
+          chunk.facadeModuleId?.includes("/src/content/blog/posts/")
+            ? "assets/blog-post-[name]-[hash].js"
+            : "assets/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash].[ext]",
       },
     },

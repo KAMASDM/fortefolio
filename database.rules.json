@@ -3,8 +3,17 @@
     "users": {
       "$uid": {
         "profile": {
-          ".read": "auth != null && auth.uid === $uid",
-          ".write": "auth != null && auth.uid === $uid"
+          ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+          ".write": "auth != null && auth.uid === $uid",
+          "createdAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000 && (!data.exists() || newData.val() === data.val())"
+          },
+          "lastLoginAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "lastActiveAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          }
         },
         "resumes": {
           ".read": "auth != null && auth.uid === $uid",
@@ -28,6 +37,7 @@
       }
     },
     "publicResumes": {
+      ".read": "auth != null && auth.token.admin === true",
       "$uid": {
         "$resumeId": {
           ".read": true,
@@ -41,6 +51,176 @@
           }
         }
       }
+    },
+    "publicSlugs": {
+      "$slug": {
+        ".read": true,
+        ".write": "auth != null && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)",
+        ".validate": "$slug.length >= 3 && $slug.length <= 80 && $slug.matches(/^[a-z0-9]+(-[a-z0-9]+)*$/) && newData.hasChildren(['uid', 'resumeId', 'createdAt'])",
+        "uid": {
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "resumeId": {
+          ".validate": "newData.isString() && newData.val().length <= 128 && root.child('users').child(auth.uid).child('resumes').child(newData.val()).exists()"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "usageEvents": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        "$eventId": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['type', 'at'])",
+          "type": {
+            ".validate": "newData.isString() && newData.val().matches(/^(session_start|resume_created|resume_opened|resume_deleted|resume_duplicated|preview_opened|export_pdf|export_docx|export_print|resume_published|resume_unpublished|ai_used|coach_fix_applied|template_changed|import_used|backup_downloaded|app_installed)$/)"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "path": {
+            ".validate": "newData.isString() && newData.val().matches(/^\\/[a-z-]{0,40}$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "content": {
+      ".read": true,
+      ".write": "auth != null && auth.token.admin === true",
+      "blogPosts": {
+        "$slug": {
+          ".validate": "$slug.length <= 80 && $slug.matches(/^[a-z0-9]+(-[a-z0-9]+)*$/) && newData.hasChildren(['title', 'description', 'body', 'category', 'publishedAt', 'updatedAt'])",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+          },
+          "description": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "body": {
+            ".validate": "newData.isString() && newData.val().length <= 60000"
+          },
+          "category": {
+            ".validate": "newData.isString() && newData.val().matches(/^(resume-basics|resume-sections|ats-and-formatting|cover-letters|career-situations|job-search|interviews|linkedin-and-branding)$/)"
+          },
+          "tags": {
+            "$index": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            }
+          },
+          "publishedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "readMinutes": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "blogOverrides": {
+        "$slug": {
+          ".validate": "$slug.length <= 80 && $slug.matches(/^[a-z0-9]+(-[a-z0-9]+)*$/) && newData.hasChildren(['hidden', 'featured'])",
+          "hidden": {
+            ".validate": "newData.isBoolean()"
+          },
+          "featured": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "site": {
+        "announcement": {
+          ".validate": "newData.hasChildren(['enabled', 'text', 'updatedAt'])",
+          "enabled": {
+            ".validate": "newData.isBoolean()"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length <= 160"
+          },
+          "href": {
+            ".validate": "newData.isString() && newData.val().length <= 300 && ((newData.val().beginsWith('/') && !newData.val().beginsWith('//')) || newData.val().beginsWith('https://'))"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "contentDrafts": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true",
+      "blogPosts": {
+        "$slug": {
+          ".validate": "$slug.length <= 80 && $slug.matches(/^[a-z0-9]+(-[a-z0-9]+)*$/) && newData.hasChildren(['title', 'status', 'updatedAt'])",
+          "title": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+          },
+          "description": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "body": {
+            ".validate": "newData.isString() && newData.val().length <= 60000"
+          },
+          "category": {
+            ".validate": "newData.isString() && newData.val().matches(/^(resume-basics|resume-sections|ats-and-formatting|cover-letters|career-situations|job-search|interviews|linkedin-and-branding)$/)"
+          },
+          "tags": {
+            "$index": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            }
+          },
+          "publishedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "readMinutes": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "status": {
+            ".validate": "newData.val() === 'draft'"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "$other": {
+        ".validate": false
+      }
+    },
+    "adminAudit": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": false
+    },
+    "adminIndex": {
+      ".read": false,
+      ".write": false
     },
     "aiRateLimits": {
       "$uid": {

@@ -3,7 +3,7 @@ import ResumeNavigationGuard from "../components/ResumeBuilderPage/ResumeNavigat
 import ResumeWorkspaceTools from "../components/ResumeBuilderPage/ResumeWorkspaceTools";
 import LiveResumePreview from "../components/ResumeBuilderPage/LiveResumePreview";
 import { getResumeInsights } from "../services/resumeInsights";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   useParams,
   useNavigate,
@@ -97,6 +97,7 @@ import SOPFormDialog from "../components/ResumeBuilderPage/GenerateQuestionDialo
 import EnhanceResumeDialog from "../components/ResumeBuilderPage/EnhanceResume/EnhanceResumeDialog";
 import { callOpenAI } from "../utils/openai";
 import { useResumeEditor } from "../hooks/useResumeEditor";
+import { track } from "../services/usage";
 import { lavenderPalette } from "../components/ResumeBuilderPage/lavenderPalette";
 import { gradients, neu } from "../design/tokens";
 import { nightRaised } from "../design/neumorphic";
@@ -264,6 +265,23 @@ function ResumeBuilderPage() {
     initialPreview: location?.state?.preview === true,
   });
 
+  // Usage events: which features are used and when (never resume content).
+  useEffect(() => {
+    if (resumeId) track("resume_opened");
+  }, [resumeId]);
+  useEffect(() => {
+    if (isPreviewMode) track("preview_opened");
+  }, [isPreviewMode]);
+  const sharedBefore = useRef(null);
+  useEffect(() => {
+    if (isLoading) return;
+    const shared = resumeMetadata?.shared === true;
+    const before = sharedBefore.current;
+    if (before && before.id === resumeId && before.shared !== shared)
+      track(shared ? "resume_published" : "resume_unpublished");
+    sharedBefore.current = { id: resumeId, shared };
+  }, [isLoading, resumeId, resumeMetadata?.shared]);
+
   const [generatedContentTitle, setGeneratedContentTitle] = useState("");
   const [generatedContent, setGeneratedContent] = useState("");
   const [showGeneratedContentDialog, setShowGeneratedContentDialog] =
@@ -335,13 +353,15 @@ function ResumeBuilderPage() {
         : unsavedChanges
           ? { label: "Saving soon…", color: neu.night.soft }
           : { label: "All changes saved", color: "#5EE0B5" };
-  const downloadBackup = () =>
+  const downloadBackup = () => {
+    track("backup_downloaded");
     saveAs(
       new Blob([createResumeBackup(resumeData, resumeMetadata, presentation)], {
         type: "application/json",
       }),
       "resume-backup.json",
     );
+  };
   const historyButton = {
     width: 34,
     height: 34,
@@ -1411,7 +1431,10 @@ ${resumeData.education?.length ? resumeData.education.map((edu) => `${edu.degree
             >
               <ResumeWorkspaceTools
                 resumeData={resumeData}
-                onImport={replaceResume}
+                onImport={(...args) => {
+                  track("import_used");
+                  return replaceResume(...args);
+                }}
                 onUpdate={updateResumeData}
                 onSection={(key) =>
                   handleNavItemClick(

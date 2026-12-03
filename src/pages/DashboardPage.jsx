@@ -49,6 +49,7 @@ import {
   ViewList as ListViewIcon,
   PublicOff as PublicOffIcon,
   HomeRounded as HomeRoundedIcon,
+  AdminPanelSettingsRounded as AdminIcon,
 } from "@mui/icons-material";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -74,9 +75,13 @@ import {
 
 
 import { gradients, lavenderPalette, neu } from "../design/tokens";
+import { useAdmin } from "../hooks/useAdmin";
+import { track } from "../services/usage";
+import SiteAnnouncement from "../components/SiteAnnouncement";
 function DashboardPage() {
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
+  const { isAdmin } = useAdmin();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [sortBy, setSortBy] = useState("lastModified");
@@ -150,6 +155,7 @@ function DashboardPage() {
         message: "Resume created successfully!",
         type: "success",
       });
+      track("resume_created");
       handleCreateDialogClose();
       navigate(`/resume/${newResumeId}`);
     } catch (err) {
@@ -172,6 +178,7 @@ function DashboardPage() {
     if (!currentUser || !resumeId) return;
     try {
       await deleteResume(currentUser.uid, resumeId);
+      track("resume_deleted");
       setNotification({
         open: true,
         message: "Resume deleted successfully",
@@ -193,6 +200,7 @@ function DashboardPage() {
     if (!currentUser || !resumeId) return;
     try {
       await duplicateResume(currentUser.uid, resumeId);
+      track("resume_duplicated");
       setNotification({
         open: true,
         message: "Resume duplicated successfully",
@@ -251,6 +259,7 @@ function DashboardPage() {
     if (!currentUser || !resumeId) return;
     try {
       await unpublishResume(currentUser.uid, resumeId);
+      track("resume_unpublished");
       setNotification({
         open: true,
         message: "Public link disabled",
@@ -536,6 +545,32 @@ function DashboardPage() {
                   {currentUser.displayName || currentUser.email}
                 </Typography>
               )}
+              {isAdmin && (
+                <Button
+                  component={Link}
+                  to="/admin"
+                  size="small"
+                  aria-label="Admin panel"
+                  startIcon={<AdminIcon fontSize="small" />}
+                  sx={{
+                    minHeight: 40,
+                    minWidth: 40,
+                    px: { xs: 0, sm: 1.75 },
+                    "& .MuiButton-startIcon": { mx: { xs: 0, sm: undefined } },
+                    borderRadius: 999,
+                    color: "#fff",
+                    fontWeight: 700,
+                    ...nightRaised,
+                    "&:hover": { background: neu.night.face },
+                    "&:active": { boxShadow: neu.night.shadow.pressed },
+                    "&.Mui-focusVisible": { outline: "2px solid #fff", outlineOffset: 2 },
+                  }}
+                >
+                  <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                    Admin
+                  </Box>
+                </Button>
+              )}
               <Tooltip title="Log out">
                 <IconButton
                   aria-label="Log out"
@@ -698,6 +733,7 @@ function DashboardPage() {
             minHeight: "50vh",
           }}
         >
+          <SiteAnnouncement sx={{ mb: 3 }} />
           <Box
             sx={{
               display: "flex",

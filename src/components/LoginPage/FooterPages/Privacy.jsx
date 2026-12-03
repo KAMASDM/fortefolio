@@ -193,9 +193,14 @@ const Privacy = () => {
                 projects, and references.
               </Typography>
               <Typography component="li" variant="body1">
-                **Usage Data:** Information about how you interact with the
-                Service, such as pages visited, features used, and time spent on
-                the application.
+                **Usage Data:** When you are signed in, we record basic usage
+                events with your account: which feature was used (for example
+                creating a resume, exporting a PDF or using the AI assistant)
+                and when, along with when you first signed in and were last
+                active. These events never include the content of your resume
+                or anything you type. We use them to understand which features
+                are useful and to improve the Service, and they are visible
+                only to the administrators of MakeMyForte.
               </Typography>
             </Box>
 

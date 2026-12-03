@@ -1,0 +1,370 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>MakeMyForte Blog</title>
+  <subtitle>Practical guides on writing resumes and cover letters, formatting for applicant tracking systems, interviews, LinkedIn and running a job search.</subtitle>
+  <id>https://makemyforte.com/blogs</id>
+  <link rel="alternate" type="text/html" href="https://makemyforte.com/blogs"/>
+  <link rel="self" type="application/atom+xml" href="https://makemyforte.com/feed.xml"/>
+  <updated>2026-11-20T00:00:00.000Z</updated>
+  <author><name>MakeMyForte Editorial Team</name></author>
+  <entry>
+    <title>Making Your LinkedIn Profile and Resume Tell One Story</title>
+    <id>https://makemyforte.com/blog/building-your-personal-brand-beyond-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/building-your-personal-brand-beyond-resume"/>
+    <published>2026-11-20T00:00:00.000Z</published>
+    <updated>2026-11-20T00:00:00.000Z</updated>
+    <summary>How to align your LinkedIn profile with your resume: what must match, what should differ, and how to write the headline, About and experience sections.</summary>
+    <category term="linkedin-and-branding"/>
+    <category term="linkedin"/>
+    <category term="personal brand"/>
+    <category term="resume"/>
+  </entry>
+  <entry>
+    <title>How to Tailor Your Resume to Each Job in 20 Minutes</title>
+    <id>https://makemyforte.com/blog/how-to-tailor-your-resume-to-a-job</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-tailor-your-resume-to-a-job"/>
+    <published>2026-11-17T00:00:00.000Z</published>
+    <updated>2026-11-17T00:00:00.000Z</updated>
+    <summary>A timed, repeatable routine for tailoring your resume to a specific job: what to change, what to leave alone, and how to stay honest throughout.</summary>
+    <category term="ats-and-formatting"/>
+    <category term="tailoring"/>
+    <category term="job description"/>
+    <category term="keywords"/>
+  </entry>
+  <entry>
+    <title>The STAR Method: Turning Resume Bullets Into Interview Answers</title>
+    <id>https://makemyforte.com/blog/star-method-interview-answers</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/star-method-interview-answers"/>
+    <published>2026-11-12T00:00:00.000Z</published>
+    <updated>2026-11-12T00:00:00.000Z</updated>
+    <summary>Learn the STAR method by expanding your own resume bullets into interview answers, with two worked examples, a story bank and common mistakes.</summary>
+    <category term="interviews"/>
+    <category term="star method"/>
+    <category term="behavioural interviews"/>
+    <category term="interviews"/>
+  </entry>
+  <entry>
+    <title>PDF or Word: Which File Format to Send</title>
+    <id>https://makemyforte.com/blog/pdf-or-word-resume-file-format</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/pdf-or-word-resume-file-format"/>
+    <published>2026-11-10T00:00:00.000Z</published>
+    <updated>2026-11-10T00:00:00.000Z</updated>
+    <summary>PDF or Word for your resume? When to use each format, how to export a clean file, what to name it, and how to check it before you send.</summary>
+    <category term="ats-and-formatting"/>
+    <category term="pdf"/>
+    <category term="word"/>
+    <category term="file format"/>
+  </entry>
+  <entry>
+    <title>How to Answer &quot;Tell Me About Yourself&quot;</title>
+    <id>https://makemyforte.com/blog/tell-me-about-yourself-answer</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/tell-me-about-yourself-answer"/>
+    <published>2026-11-04T00:00:00.000Z</published>
+    <updated>2026-11-04T00:00:00.000Z</updated>
+    <summary>A simple present-past-future formula for answering the tell me about yourself interview question, with four sample answers and mistakes to avoid.</summary>
+    <category term="interviews"/>
+    <category term="interview questions"/>
+    <category term="interviews"/>
+    <category term="self-introduction"/>
+  </entry>
+  <entry>
+    <title>One-Column vs Two-Column Resumes</title>
+    <id>https://makemyforte.com/blog/one-column-vs-two-column-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/one-column-vs-two-column-resume"/>
+    <published>2026-11-03T00:00:00.000Z</published>
+    <updated>2026-11-03T00:00:00.000Z</updated>
+    <summary>Compare one-column and two-column resume layouts for readability, space and software parsing, and learn which suits your experience and field.</summary>
+    <category term="ats-and-formatting"/>
+    <category term="resume layout"/>
+    <category term="two column resume"/>
+    <category term="ats"/>
+  </entry>
+  <entry>
+    <title>How to Prepare for a Job Interview in Three Evenings</title>
+    <id>https://makemyforte.com/blog/how-to-prepare-for-a-job-interview</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-prepare-for-a-job-interview"/>
+    <published>2026-10-28T00:00:00.000Z</published>
+    <updated>2026-10-28T00:00:00.000Z</updated>
+    <summary>A three-evening interview preparation plan: research the employer, build your example stories, rehearse aloud and sort the logistics before the day.</summary>
+    <category term="interviews"/>
+    <category term="interview preparation"/>
+    <category term="interviews"/>
+    <category term="job search"/>
+  </entry>
+  <entry>
+    <title>Resume Margins, Spacing and Layout</title>
+    <id>https://makemyforte.com/blog/resume-margins-spacing-layout</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/resume-margins-spacing-layout"/>
+    <published>2026-10-27T00:00:00.000Z</published>
+    <updated>2026-10-27T00:00:00.000Z</updated>
+    <summary>Practical settings for resume margins, line spacing, section gaps and alignment, plus fixes for a page that looks cramped or half empty.</summary>
+    <category term="ats-and-formatting"/>
+    <category term="margins"/>
+    <category term="spacing"/>
+    <category term="resume layout"/>
+  </entry>
+  <entry>
+    <title>Choosing a Font and Size for Your Resume</title>
+    <id>https://makemyforte.com/blog/best-fonts-for-a-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/best-fonts-for-a-resume"/>
+    <published>2026-10-20T00:00:00.000Z</published>
+    <updated>2026-10-20T00:00:00.000Z</updated>
+    <summary>How to pick a readable resume font, what sizes to use for body text and headings, and how to use bold, italics and colour without clutter.</summary>
+    <category term="ats-and-formatting"/>
+    <category term="fonts"/>
+    <category term="typography"/>
+    <category term="resume design"/>
+  </entry>
+  <entry>
+    <title>How to Ask Someone to Be Your Reference</title>
+    <id>https://makemyforte.com/blog/how-to-ask-for-a-reference</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-ask-for-a-reference"/>
+    <published>2026-10-20T00:00:00.000Z</published>
+    <updated>2026-10-20T00:00:00.000Z</updated>
+    <summary>Who to choose as a job reference, when and how to ask, what to send them, and what to do if you cannot use your current manager. Templates included.</summary>
+    <category term="job-search"/>
+    <category term="references"/>
+    <category term="job search"/>
+    <category term="networking"/>
+  </entry>
+  <entry>
+    <title>How and When to Follow Up After Applying</title>
+    <id>https://makemyforte.com/blog/following-up-after-applying</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/following-up-after-applying"/>
+    <published>2026-10-14T00:00:00.000Z</published>
+    <updated>2026-10-14T00:00:00.000Z</updated>
+    <summary>When to follow up on a job application, who to contact and exactly what to say, with email templates for applications, interviews and silence.</summary>
+    <category term="job-search"/>
+    <category term="follow up"/>
+    <category term="job search"/>
+    <category term="email templates"/>
+  </entry>
+  <entry>
+    <title>How to Find and Use Keywords From a Job Description</title>
+    <id>https://makemyforte.com/blog/resume-keywords-from-job-description</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/resume-keywords-from-job-description"/>
+    <published>2026-10-13T00:00:00.000Z</published>
+    <updated>2026-10-13T00:00:00.000Z</updated>
+    <summary>A step-by-step method for pulling the right keywords out of a job description and working them into your resume honestly, with a worked example.</summary>
+    <category term="ats-and-formatting"/>
+    <category term="keywords"/>
+    <category term="job description"/>
+    <category term="ats"/>
+  </entry>
+  <entry>
+    <title>How Applicant Tracking Systems Read Your Resume</title>
+    <id>https://makemyforte.com/blog/ats-friendly-resume-beating-the-bots</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/ats-friendly-resume-beating-the-bots"/>
+    <published>2026-10-06T00:00:00.000Z</published>
+    <updated>2026-10-06T00:00:00.000Z</updated>
+    <summary>A plain explanation of what applicant tracking systems do with your resume, what trips up parsing, and how to format a file that reads cleanly.</summary>
+    <category term="ats-and-formatting"/>
+    <category term="ats"/>
+    <category term="resume formatting"/>
+    <category term="parsing"/>
+  </entry>
+  <entry>
+    <title>How to Read a Job Description Like a Hiring Manager</title>
+    <id>https://makemyforte.com/blog/how-to-read-a-job-description</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-read-a-job-description"/>
+    <published>2026-10-06T00:00:00.000Z</published>
+    <updated>2026-10-06T00:00:00.000Z</updated>
+    <summary>Learn to decode a job description: spot the real priorities, separate essentials from wish lists, read between the lines and decide whether to apply.</summary>
+    <category term="job-search"/>
+    <category term="job description"/>
+    <category term="job search"/>
+    <category term="tailoring"/>
+  </entry>
+  <entry>
+    <title>How to Organise a Job Search So It Doesn&#39;t Take Over</title>
+    <id>https://makemyforte.com/blog/how-to-organise-a-job-search</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-organise-a-job-search"/>
+    <published>2026-09-30T00:00:00.000Z</published>
+    <updated>2026-09-30T00:00:00.000Z</updated>
+    <summary>A simple system for running a job search: a tracker, a weekly routine, reusable documents and limits that keep it from swallowing your whole life.</summary>
+    <category term="job-search"/>
+    <category term="job search"/>
+    <category term="organisation"/>
+    <category term="productivity"/>
+  </entry>
+  <entry>
+    <title>Should You Put References on a Resume?</title>
+    <id>https://makemyforte.com/blog/references-on-a-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/references-on-a-resume"/>
+    <published>2026-09-29T00:00:00.000Z</published>
+    <updated>2026-09-29T00:00:00.000Z</updated>
+    <summary>Whether to include references on a resume depends on country and employer. Here is when to list them, when not to, and how to prepare a reference sheet.</summary>
+    <category term="resume-sections"/>
+    <category term="references"/>
+    <category term="resume sections"/>
+    <category term="job applications"/>
+  </entry>
+  <entry>
+    <title>How to List Certifications and Courses on a Resume</title>
+    <id>https://makemyforte.com/blog/how-to-list-certifications-on-a-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-list-certifications-on-a-resume"/>
+    <published>2026-09-22T00:00:00.000Z</published>
+    <updated>2026-09-22T00:00:00.000Z</updated>
+    <summary>How to format certifications, licences and online courses on a resume, where to place them, and how to handle expired or in-progress ones.</summary>
+    <category term="resume-sections"/>
+    <category term="certifications"/>
+    <category term="courses"/>
+    <category term="licences"/>
+  </entry>
+  <entry>
+    <title>Resume Checklist: 25 Things to Check Before You Apply</title>
+    <id>https://makemyforte.com/blog/how-to-write-a-killer-resume-in-2025</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-write-a-killer-resume-in-2025"/>
+    <published>2026-09-22T00:00:00.000Z</published>
+    <updated>2026-09-22T00:00:00.000Z</updated>
+    <summary>A 25-point resume checklist covering content, wording, layout, application systems and final checks. Run through it before you send any application.</summary>
+    <category term="resume-basics"/>
+    <category term="resume checklist"/>
+    <category term="resume tips"/>
+    <category term="proofreading"/>
+  </entry>
+  <entry>
+    <title>How to Show Freelance and Contract Work on a Resume</title>
+    <id>https://makemyforte.com/blog/freelance-and-contract-work-on-a-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/freelance-and-contract-work-on-a-resume"/>
+    <published>2026-09-16T00:00:00.000Z</published>
+    <updated>2026-09-16T00:00:00.000Z</updated>
+    <summary>How to list freelance, contract and gig work on a resume: titles, grouping many clients, confidentiality, short contracts and sample entries.</summary>
+    <category term="career-situations"/>
+    <category term="freelance"/>
+    <category term="contract work"/>
+    <category term="self-employed"/>
+  </entry>
+  <entry>
+    <title>How to List Projects on a Resume</title>
+    <id>https://makemyforte.com/blog/how-to-list-projects-on-a-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-list-projects-on-a-resume"/>
+    <published>2026-09-15T00:00:00.000Z</published>
+    <updated>2026-09-15T00:00:00.000Z</updated>
+    <summary>When to add a projects section to your resume, which projects to choose, and how to describe them with a clear format and worked examples.</summary>
+    <category term="resume-sections"/>
+    <category term="projects"/>
+    <category term="resume sections"/>
+    <category term="portfolio"/>
+  </entry>
+  <entry>
+    <title>How to List Education on a Resume</title>
+    <id>https://makemyforte.com/blog/how-to-list-education-on-a-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-list-education-on-a-resume"/>
+    <published>2026-09-08T00:00:00.000Z</published>
+    <updated>2026-09-08T00:00:00.000Z</updated>
+    <summary>How to format the education section of a resume: what to include, where to place it, and how to handle unfinished degrees and grades.</summary>
+    <category term="resume-sections"/>
+    <category term="education"/>
+    <category term="resume sections"/>
+    <category term="graduates"/>
+  </entry>
+  <entry>
+    <title>How to Write a Resume for an Internal Promotion</title>
+    <id>https://makemyforte.com/blog/resume-for-internal-promotion</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/resume-for-internal-promotion"/>
+    <published>2026-09-08T00:00:00.000Z</published>
+    <updated>2026-09-08T00:00:00.000Z</updated>
+    <summary>Applying for a job inside your own company still needs a strong resume. Learn how to show growth, evidence readiness and avoid insider shortcuts.</summary>
+    <category term="career-situations"/>
+    <category term="internal promotion"/>
+    <category term="resume"/>
+    <category term="career growth"/>
+  </entry>
+  <entry>
+    <title>Returning to Work After a Career Break: Your Resume</title>
+    <id>https://makemyforte.com/blog/returning-to-work-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/returning-to-work-resume"/>
+    <published>2026-09-02T00:00:00.000Z</published>
+    <updated>2026-09-02T00:00:00.000Z</updated>
+    <summary>A plan for rebuilding your resume after years away: updating skills, presenting the break, refreshing old experience and regaining confidence.</summary>
+    <category term="career-situations"/>
+    <category term="career break"/>
+    <category term="returning to work"/>
+    <category term="resume"/>
+  </entry>
+  <entry>
+    <title>Hard Skills vs Soft Skills on a Resume</title>
+    <id>https://makemyforte.com/blog/hard-skills-vs-soft-skills-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/hard-skills-vs-soft-skills-resume"/>
+    <published>2026-09-01T00:00:00.000Z</published>
+    <updated>2026-09-01T00:00:00.000Z</updated>
+    <summary>What separates hard skills from soft skills, where each belongs on a resume, and how to prove soft skills with evidence instead of adjectives.</summary>
+    <category term="resume-sections"/>
+    <category term="hard skills"/>
+    <category term="soft skills"/>
+    <category term="skills section"/>
+  </entry>
+  <entry>
+    <title>How to List Skills on a Resume</title>
+    <id>https://makemyforte.com/blog/how-to-list-skills-on-a-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-list-skills-on-a-resume"/>
+    <published>2026-08-25T00:00:00.000Z</published>
+    <updated>2026-08-25T00:00:00.000Z</updated>
+    <summary>How to choose, group and word the skills section of your resume so it matches the job advert, reads clearly and is backed by your experience.</summary>
+    <category term="resume-sections"/>
+    <category term="skills section"/>
+    <category term="resume writing"/>
+    <category term="keywords"/>
+  </entry>
+  <entry>
+    <title>How to Explain Employment Gaps on a Resume</title>
+    <id>https://makemyforte.com/blog/how-to-explain-employment-gaps</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-explain-employment-gaps"/>
+    <published>2026-08-24T00:00:00.000Z</published>
+    <updated>2026-08-24T00:00:00.000Z</updated>
+    <summary>Honest ways to handle gaps on a resume: when to mention them, how to label them, sample wording for common reasons, and what to say in interviews.</summary>
+    <category term="career-situations"/>
+    <category term="employment gaps"/>
+    <category term="resume"/>
+    <category term="career break"/>
+  </entry>
+  <entry>
+    <title>How to Write a Career-Change Resume</title>
+    <id>https://makemyforte.com/blog/career-change-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/career-change-resume"/>
+    <published>2026-08-18T00:00:00.000Z</published>
+    <updated>2026-08-18T00:00:00.000Z</updated>
+    <summary>How to rebuild a resume for a new field: choosing a format, rewriting your summary, translating old bullets and placing new training where it counts.</summary>
+    <category term="career-situations"/>
+    <category term="career change"/>
+    <category term="transferable skills"/>
+    <category term="resume"/>
+  </entry>
+  <entry>
+    <title>Action Verbs for Your Resume, and How to Choose Them</title>
+    <id>https://makemyforte.com/blog/top-10-power-words-for-your-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/top-10-power-words-for-your-resume"/>
+    <published>2026-08-18T00:00:00.000Z</published>
+    <updated>2026-08-18T00:00:00.000Z</updated>
+    <summary>Lists of resume action verbs grouped by the kind of work they describe, plus a simple method for picking the one that is accurate, not just loud.</summary>
+    <category term="resume-sections"/>
+    <category term="action verbs"/>
+    <category term="resume wording"/>
+    <category term="bullet points"/>
+  </entry>
+  <entry>
+    <title>How to Quantify Achievements When You Have No Numbers</title>
+    <id>https://makemyforte.com/blog/how-to-quantify-resume-achievements</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/how-to-quantify-resume-achievements"/>
+    <published>2026-08-11T00:00:00.000Z</published>
+    <updated>2026-08-11T00:00:00.000Z</updated>
+    <summary>No sales targets or metrics in your job? Use these honest ways to add scale, frequency and results to resume bullets without inventing figures.</summary>
+    <category term="resume-sections"/>
+    <category term="achievements"/>
+    <category term="metrics"/>
+    <category term="work experience"/>
+  </entry>
+  <entry>
+    <title>Resume Guide for Students and Recent Graduates</title>
+    <id>https://makemyforte.com/blog/student-and-graduate-resume</id>
+    <link rel="alternate" type="text/html" href="https://makemyforte.com/blog/student-and-graduate-resume"/>
+    <published>2026-08-10T00:00:00.000Z</published>
+    <updated>2026-08-10T00:00:00.000Z</updated>
+    <summary>How students and new graduates can build a resume around their degree, internships, part-time jobs and projects, with examples and common fixes.</summary>
+    <category term="career-situations"/>
+    <category term="student resume"/>
+    <category term="graduate"/>
+    <category term="internships"/>
+  </entry>
+</feed>

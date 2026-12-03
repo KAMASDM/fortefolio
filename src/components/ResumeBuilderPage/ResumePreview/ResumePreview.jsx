@@ -39,6 +39,7 @@ import { ResumeToolbar } from "../ResumeToolBar/ResumeToolbar";
 import { TemplateSelector } from "../TemplateSelector/TemplateSelector";
 import PreviewWrapper from "../Templates/PreviewWrapper";
 import { useAuth } from "../../../context/AuthContext";
+import { track } from "../../../services/usage";
 
 const { TEMPLATES, FONTS, COLOR_SCHEMES } = constants;
 
@@ -125,6 +126,7 @@ const ResumePreview = ({
         22: TEMPLATES.USA,
         23: TEMPLATES.INDIA,
       }[newValue] || TEMPLATES.MODERN;
+    track("template_changed");
     onPresentationChange({ template: newTemplate });
   };
 
@@ -203,6 +205,7 @@ const ResumePreview = ({
     colorScheme,
     presentation,
     onSuccess: (message) => {
+      track("export_pdf");
       setSnackbar({ open: true, message, severity: "success" });
       handleExportMenuClose();
     },
@@ -224,6 +227,7 @@ const ResumePreview = ({
         throw new Error(
           "Could not create your Word document. Please try again.",
         );
+      track("export_docx");
       setSnackbar({
         open: true,
         message: "DOCX downloaded",
@@ -255,6 +259,7 @@ const ResumePreview = ({
       );
 
       if (result.success) {
+        track("export_print");
         setSnackbar({
           open: true,
           message: "Print dialog opened.",
@@ -498,6 +503,7 @@ const ResumePreview = ({
         userId={currentUser?.uid}
         resumeId={resumeData.id}
         metadata={metadata}
+        personalInfo={resumeData.personalInfo}
         onSave={onBeforePublish}
       />
       <ExportMenu

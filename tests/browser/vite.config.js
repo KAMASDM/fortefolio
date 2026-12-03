@@ -1,6 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
+import blogManifest from "../../scripts/blog-manifest-plugin.mjs";
 const file = (name) => fileURLToPath(new URL(name, import.meta.url));
 export default defineConfig({
   plugins: [
@@ -15,9 +16,19 @@ export default defineConfig({
           return file("./mockAuth.jsx");
         if (/\/services\/resumeService(?:\.js)?$/.test(source))
           return file("./mockResumeService.js");
+        // Admin panel, usage events and the announcement never reach Firebase.
+        if (/\/services\/(?:adminService|usage|announcement)(?:\.js)?$/.test(source))
+          return file("./mockAdminServices.js");
       },
     },
     react(),
+    blogManifest(),
   ],
-  server: { host: "127.0.0.1", port: 5180, strictPort: true },
+  server: {
+    host: "127.0.0.1",
+    port: 5180,
+    strictPort: true,
+    // Posts being written must not reload pages in the middle of a test.
+    watch: { ignored: ["**/src/content/blog/posts/**"] },
+  },
 });

@@ -15,16 +15,16 @@ import ThemeProvider from "@mui/material/styles/ThemeProvider";
 import LandingPage from "./pages/LandingPage";
 import PwaNotices from "./components/Pwa/PwaNotices";
 import { MotionConfig } from "framer-motion";
-const Blogs = lazy(
-  () => import("./components/LoginPage/NavMenuPages/Blog/Blogs"),
-);
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
-const BlogDetails = lazy(
-  () => import("./components/LoginPage/NavMenuPages/Blog/BlogDetails"),
-);
 const ResumeBuilderPage = lazy(() => import("./pages/ResumeBuilderPage"));
 const Terms = lazy(() => import("./components/LoginPage/FooterPages/Terms"));
 import ScrollToTop from "./components/ScrollToTop/ScrollToTop";
+import { RouteSeo } from "./components/Seo/Seo";
+import {
+  BlogIndexPage as Blogs,
+  BlogPostPage as BlogDetails,
+} from "./pages/blog/lazyRoutes";
 const Privacy = lazy(
   () => import("./components/LoginPage/FooterPages/Privacy"),
 );
@@ -44,6 +44,7 @@ const ContactUs = lazy(
   () => import("./components/LoginPage/NavMenuPages/ContactUs/ContactUs"),
 );
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 function ProtectedRoute({ children }) {
   const { currentUser, loading } = useAuth();
@@ -68,6 +69,7 @@ function ApplicationRoutes() {
   return (
     <>
       <ScrollToTop />
+      <RouteSeo />
       <Suspense
         fallback={
           <Box
@@ -85,6 +87,7 @@ function ApplicationRoutes() {
           <Route path="/our-team" element={<OurTeamPage />} />
           <Route path="/contact-us" element={<ContactUs />} />
           <Route path="/blogs" element={<Blogs />} />
+          <Route path="/blogs/category/:category" element={<Blogs />} />
           <Route path="/blog/:slug" element={<BlogDetails />} />
           <Route
             path="/dashboard"
@@ -102,6 +105,15 @@ function ApplicationRoutes() {
               </ProtectedRoute>
             }
           />
+          <Route path="/r/:slug" element={<ResumeOnlyView />} />
+          <Route
+            path="/admin/*"
+            element={
+              <ProtectedRoute>
+                <AdminPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/preview-only/:userId/:resumeId"
             element={<ResumeOnlyView />}
@@ -113,7 +125,11 @@ function ApplicationRoutes() {
           <Route path="/privacy-policy" element={<Privacy />} />
           <Route path="/terms-and-conditions" element={<Terms />} />
           <Route path="/copyright" element={<Copyright />} />
-          <Route path="*" element={<AuthRedirector />} />
+          {/* Old entry points keep redirecting; anything else is a 404. */}
+          <Route path="/login" element={<AuthRedirector />} />
+          <Route path="/home" element={<AuthRedirector />} />
+          <Route path="/index.html" element={<AuthRedirector />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </>

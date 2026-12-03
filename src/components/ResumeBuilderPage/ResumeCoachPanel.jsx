@@ -17,6 +17,7 @@ import {
   applyQuickFixes,
 } from "../../services/resumeCoach";
 import { accent, brand, ink } from "../../design/tokens";
+import { track } from "../../services/usage";
 
 const STORAGE_KEY = "resumeCoach.ignored";
 const PAGE_SIZE = 6;
@@ -179,6 +180,7 @@ export default function ResumeCoachPanel({ resumeData, onUpdate, onSection }) {
       setNotice("That text has changed, so the suggestion no longer applies.");
       return;
     }
+    track("coach_fix_applied");
     onUpdate(result.section, result.value, `coach-${Date.now()}`);
     setNotice("Change applied. Use Undo if you want the original back.");
   };
@@ -186,6 +188,7 @@ export default function ResumeCoachPanel({ resumeData, onUpdate, onSection }) {
     const result = applyQuickFixes(resumeData, { ignored });
     // One group, so a single Undo reverts the whole batch.
     const group = `coach-${Date.now()}`;
+    if (result.applied) track("coach_fix_applied");
     result.sections.forEach((section) =>
       onUpdate(section, result.data[section], group),
     );

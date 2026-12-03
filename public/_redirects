@@ -1,1 +1,28 @@
-/* /index.html    200
+# Routing for the single-page app. Order matters: the first match wins.
+#
+# Files that exist are always served first (none of these rules is forced),
+# so prerendered pages such as /blog/<slug> (dist/blog/<slug>.html) are
+# never rewritten.
+#
+# Client-rendered routes get the neutral app shell. Listing them, instead of
+# sending every unknown URL to the shell, lets real mistakes return a real
+# 404 status. When you add a route to src/App.jsx that is not prerendered,
+# add it here too (tests/seo-build-config.test.js checks this).
+
+/dashboard         /app.html   200
+/resume/*          /app.html   200
+/admin             /app.html   200
+/admin/*           /app.html   200
+/r/*               /app.html   200
+/preview-only/*    /app.html   200
+/portfolio/*       /app.html   200
+/login             /app.html   200
+/home              /app.html   200
+
+# Posts published from the admin panel since the last deploy are not
+# prerendered yet; the app renders them in the browser.
+/blog/*            /app.html   200
+
+# Everything else does not exist. 404.html still loads the app, which shows
+# its own "Page not found" screen.
+/*                 /404.html   404

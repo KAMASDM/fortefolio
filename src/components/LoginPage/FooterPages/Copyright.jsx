@@ -75,7 +75,7 @@ const Copyright = () => {
               </Box>
               <Typography
                 variant="h5"
-                component="h1"
+                component="p"
                 sx={{
                   fontWeight: 700,
                   background: lavenderPalette.gradient,

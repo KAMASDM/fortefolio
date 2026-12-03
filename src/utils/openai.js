@@ -1,4 +1,5 @@
 import { auth } from "../firebaseConfig";
+import { track } from "../services/usage";
 
 const DEFAULT_AI_ERROR =
   "We couldn't complete that AI request right now. Your work is safe—please try again.";
@@ -76,6 +77,7 @@ export const callOpenAI = async (messages, options = {}) => {
     }
 
     if (result.success) {
+      track("ai_used");
       return result.content;
     } else {
       throw new Error(result.error || DEFAULT_AI_ERROR);
@@ -129,6 +131,7 @@ export const getAISuggestion = async (prompt, maxTokens = 60) => {
     }
 
     if (result.success) {
+      track("ai_used");
       return result.content;
     } else {
       throw new Error(DEFAULT_AI_ERROR);

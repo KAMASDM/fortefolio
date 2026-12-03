@@ -10,6 +10,7 @@ import Logo from "../Brand/Logo";
 import { usePwa } from "../../hooks/usePwa";
 import { gradients, neu } from "../../design/tokens";
 import bundledNotes from "../../release-notes.json";
+import { track } from "../../services/usage";
 
 const INSTALL_DISMISSED_KEY = "pwa.installDismissedAt";
 const VERSION_KEY = "app.version";
@@ -198,6 +199,7 @@ export default function PwaNotices({ router }) {
     const outcome = await promptInstall();
     // Declining the browser's own prompt counts as "not now".
     if (outcome !== "accepted") write(INSTALL_DISMISSED_KEY, String(Date.now()));
+    else track("app_installed");
     setInstallClosed(true);
   };
   const iosInstall =

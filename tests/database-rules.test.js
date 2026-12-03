@@ -19,6 +19,97 @@ describe("database rule contract", () => {
     expect(publicRules[".validate"]).toContain("presentation");
   });
 
+  it("lets anyone resolve one share slug but nobody list or steal them", () => {
+    // No read at the parent: slugs cannot be enumerated.
+    expect(rules.publicSlugs[".read"]).toBeUndefined();
+    expect(rules.publicSlugs[".write"]).toBeUndefined();
+    const slugRules = rules.publicSlugs.$slug;
+    expect(slugRules[".read"]).toBe(true);
+    const write = slugRules[".write"];
+    expect(write).toContain("auth != null");
+    // Create, or change/delete only your own; and only ever to yourself.
+    expect(write).toContain("!data.exists() || data.child('uid').val() === auth.uid");
+    expect(write).toContain("!newData.exists() || newData.child('uid').val() === auth.uid");
+    expect(slugRules[".validate"]).toContain("$slug.matches(/^[a-z0-9]+(-[a-z0-9]+)*$/)");
+    expect(slugRules[".validate"]).toContain("hasChildren(['uid', 'resumeId', 'createdAt'])");
+    expect(slugRules.uid[".validate"]).toContain("newData.val() === auth.uid");
+    // The slug must point at a resume the writer owns.
+    expect(slugRules.resumeId[".validate"]).toContain(
+      "root.child('users').child(auth.uid).child('resumes').child(newData.val()).exists()",
+    );
+    expect(slugRules.createdAt[".validate"]).toBe("newData.isNumber()");
+    expect(slugRules.$other[".validate"]).toBe(false);
+  });
+
+  it("lets admins read profiles but never private resumes", () => {
+    const user = rules.users.$uid;
+    expect(user.profile[".read"]).toContain("auth.token.admin === true");
+    expect(user.profile[".write"]).not.toContain("admin");
+    // Read rules cascade downwards, so nothing above the resumes may open up.
+    expect(rules.users[".read"]).toBeUndefined();
+    expect(user[".read"]).toBeUndefined();
+    expect(JSON.stringify(user.resumes)).not.toContain("admin");
+    expect(user.profile.createdAt[".validate"]).toContain("newData.val() === data.val()");
+  });
+
+  it("accepts usage events only as new, well-formed records from their owner", () => {
+    const event = rules.usageEvents.$uid.$eventId;
+    expect(rules.usageEvents[".read"]).toBe("auth != null && auth.token.admin === true");
+    expect(rules.usageEvents.$uid[".read"]).toBeUndefined();
+    expect(event[".write"]).toContain("auth.uid === $uid");
+    expect(event[".write"]).toContain("!data.exists()");
+    expect(event[".write"]).toContain("newData.exists()");
+    expect(event.at[".validate"]).toBe("newData.val() === now");
+    expect(event.$other[".validate"]).toBe(false);
+    [
+      "session_start",
+      "resume_created",
+      "resume_opened",
+      "resume_deleted",
+      "resume_duplicated",
+      "preview_opened",
+      "export_pdf",
+      "export_docx",
+      "export_print",
+      "resume_published",
+      "resume_unpublished",
+      "ai_used",
+      "coach_fix_applied",
+      "template_changed",
+      "import_used",
+      "backup_downloaded",
+      "app_installed",
+    ].forEach((type) => expect(event.type[".validate"]).toContain(type));
+  });
+
+  it("makes site content public to read and admin-only to write", () => {
+    const admin = "auth != null && auth.token.admin === true";
+    expect(rules.content[".read"]).toBe(true);
+    expect(rules.content[".write"]).toBe(admin);
+    expect(rules.contentDrafts[".read"]).toBe(admin);
+    expect(rules.contentDrafts[".write"]).toBe(admin);
+    const post = rules.content.blogPosts.$slug;
+    expect(post.title[".validate"]).toContain("<= 120");
+    expect(post.description[".validate"]).toContain("<= 200");
+    expect(post.body[".validate"]).toContain("<= 60000");
+    expect(post.category[".validate"]).toContain("linkedin-and-branding");
+    expect(post.$other[".validate"]).toBe(false);
+    expect(rules.contentDrafts.blogPosts.$slug.status[".validate"]).toContain("'draft'");
+    const announcement = rules.content.site.announcement;
+    expect(announcement.text[".validate"]).toContain("<= 160");
+    expect(announcement.href[".validate"]).toContain("https://");
+    expect(announcement.href[".validate"]).toContain("!newData.val().beginsWith('//')");
+  });
+
+  it("keeps the audit log admin-read-only and server-written", () => {
+    expect(rules.adminAudit[".read"]).toBe("auth != null && auth.token.admin === true");
+    expect(rules.adminAudit[".write"]).toBe(false);
+    expect(rules.adminIndex[".read"]).toBe(false);
+    expect(rules.adminIndex[".write"]).toBe(false);
+    expect(rules[".read"]).toBe(false);
+    expect(rules[".write"]).toBe(false);
+  });
+
   it("prevents clients from reading or writing AI counters", () => {
     expect(rules.aiRateLimits.$uid[".read"]).toBe(false);
     expect(rules.aiRateLimits.$uid[".write"]).toBe(false);

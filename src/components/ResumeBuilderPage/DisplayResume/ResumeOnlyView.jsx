@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, Link as RouterLink } from "react-router-dom";
 import {
   Alert,
@@ -17,27 +17,46 @@ import PreviewWrapper from "../Templates/PreviewWrapper";
 import { constants } from "../ResumePreview/constants";
 import { formatDate, getInitials, isSectionEmpty } from "../utils/resumeUtils";
 import { openTemplatePrintPreview } from "../utils/advancedPDFGenerator";
-import { getPublishedResume } from "../../../services/resumeService";
+import {
+  getPublishedResume,
+  getPublishedResumeBySlug,
+} from "../../../services/resumeService";
+import { sharePath } from "../../../services/shareSlug";
+import Seo from "../../Seo/Seo";
+import { privateMeta, publicResumeMeta } from "../../../seo/meta";
 import {
   normalizePresentation,
   normalizeResumeData,
 } from "../../../services/resumeModel";
 
 export default function ResumeOnlyView() {
-  const { userId, resumeId } = useParams();
+  // Reached as /r/:slug (the readable link) or through the original
+  // /preview-only/:userId/:resumeId and /portfolio/... addresses.
+  const { slug: routeSlug, userId, resumeId } = useParams();
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [manualCopy, setManualCopy] = useState(false);
   const resumeRef = useRef(null);
-  const url = `${window.location.origin}/preview-only/${userId}/${resumeId}`;
+  const slug = record?.slug || routeSlug;
+  const url = slug
+    ? `${window.location.origin}${sharePath(slug)}`
+    : `${window.location.origin}/preview-only/${userId}/${resumeId}`;
+  // noindex unless the owner opted in; /r/:slug is the canonical address.
+  const meta = useMemo(
+    () => (record ? publicResumeMeta(record, { slug: record.slug || routeSlug }) : privateMeta("Resume | MakeMyForte")),
+    [record, routeSlug],
+  );
   useEffect(() => {
     let active = true;
     setLoading(true);
     setError("");
     setRecord(null);
-    getPublishedResume(userId, resumeId)
+    (routeSlug
+      ? getPublishedResumeBySlug(routeSlug)
+      : getPublishedResume(userId, resumeId)
+    )
       .then((result) => {
         if (!active) return;
         if (result)
@@ -65,15 +84,7 @@ export default function ResumeOnlyView() {
     return () => {
       active = false;
     };
-  }, [userId, resumeId]);
-  useEffect(() => {
-    const previous = document.title;
-    if (record)
-      document.title = `${record.resumeData.personalInfo.fullName || record.title} · Resume`;
-    return () => {
-      document.title = previous;
-    };
-  }, [record]);
+  }, [routeSlug, userId, resumeId]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(url);
@@ -86,6 +97,7 @@ export default function ResumeOnlyView() {
   if (loading)
     return (
       <Stack alignItems="center" gap={2} sx={{ py: 10 }}>
+        <Seo meta={meta} />
         <CircularProgress />
         <Typography>Loading resume…</Typography>
       </Stack>
@@ -93,6 +105,7 @@ export default function ResumeOnlyView() {
   if (error)
     return (
       <Container maxWidth="sm" sx={{ py: 10 }}>
+        <Seo meta={meta} />
         <Alert severity="info">{error}</Alert>
         <Button sx={{ mt: 2 }} onClick={() => window.location.reload()}>
           Try again
@@ -106,6 +119,7 @@ export default function ResumeOnlyView() {
   const { resumeData, presentation } = record;
   return (
     <Container maxWidth="md" sx={{ py: { xs: 2, sm: 4 } }}>
+      <Seo meta={meta} />
       <Stack
         direction="row"
         justifyContent="space-between"
@@ -116,7 +130,7 @@ export default function ResumeOnlyView() {
         className="no-print"
       >
         <Box>
-          <Typography variant="h6">
+          <Typography variant="h6" component="h1">
             {resumeData.personalInfo.fullName || record.title}
           </Typography>
           <Typography variant="caption" color="text.secondary">
@@ -201,7 +215,7 @@ export default function ResumeOnlyView() {
       </Paper>
       <Box sx={{ textAlign: "center", mt: 3 }}>
         <Button component={RouterLink} to="/">
-          Create your resume with ForteFolio
+          Create your resume with MakeMyForte
         </Button>
       </Box>
     </Container>

@@ -141,6 +141,7 @@ const rateLimitHeaders = (rateLimit) =>
 module.exports = {
   authenticateRequest,
   enforceRateLimit,
+  getAdminApp,
   getCorsHeaders,
   parseBearerToken,
   rateLimitHeaders,

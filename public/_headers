@@ -42,3 +42,41 @@
 # update, so they must never be served stale.
 /release-notes.json
   Cache-Control: no-cache, no-store, must-revalidate
+
+# Prerendered pages: always revalidated, so a new deploy is picked up at once.
+/blogs
+  Cache-Control: public, max-age=0, must-revalidate
+/blogs/*
+  Cache-Control: public, max-age=0, must-revalidate
+/blog/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sitemap.xml
+  Cache-Control: public, max-age=0, must-revalidate
+/feed.xml
+  Cache-Control: public, max-age=3600
+  Content-Type: application/atom+xml; charset=utf-8
+/og-default.png
+  Cache-Control: public, max-age=86400
+
+# Signed-in and personal pages are never indexed, whatever a crawler makes
+# of the app shell. /r/* is deliberately absent: a resume's owner can opt in
+# to search listing, and the page then sets its own robots tag.
+/dashboard
+  X-Robots-Tag: noindex, nofollow
+/dashboard/*
+  X-Robots-Tag: noindex, nofollow
+/resume/*
+  X-Robots-Tag: noindex, nofollow
+/admin
+  X-Robots-Tag: noindex, nofollow
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+/preview-only/*
+  X-Robots-Tag: noindex, nofollow
+/portfolio/*
+  X-Robots-Tag: noindex, nofollow
+/app.html
+  X-Robots-Tag: noindex
+/404.html
+  X-Robots-Tag: noindex

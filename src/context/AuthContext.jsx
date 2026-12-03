@@ -6,7 +6,34 @@ import {
   signInWithPopup,
   signOut,
 } from "firebase/auth";
-import { getDatabase, ref, set } from "firebase/database";
+import {
+  get,
+  getDatabase,
+  ref,
+  serverTimestamp,
+  set,
+  update,
+} from "firebase/database";
+import { track } from "../services/usage";
+
+// Keeps the profile current and records when the account first and last
+// signed in. Best effort: a failed write must never block signing in.
+const recordSignIn = async (user) => {
+  try {
+    const profileRef = ref(getDatabase(), `users/${user.uid}/profile`);
+    await update(profileRef, {
+      displayName: user.displayName,
+      email: user.email,
+      photoURL: user.photoURL,
+      lastLoginAt: serverTimestamp(),
+    });
+    // Written once; the database rules also refuse to change it later.
+    const createdRef = ref(getDatabase(), `users/${user.uid}/profile/createdAt`);
+    if (!(await get(createdRef)).exists()) await set(createdRef, serverTimestamp());
+  } catch (error) {
+    console.error("Could not update the profile:", error?.code || error);
+  }
+};
 
 const AuthContext = createContext();
 
@@ -23,13 +50,7 @@ export const AuthProvider = ({ children }) => {
     const provider = new GoogleAuthProvider();
     try {
       const result = await signInWithPopup(auth, provider);
-      const db = getDatabase();
-      const userProfileRef = ref(db, `users/${result.user.uid}/profile`);
-      await set(userProfileRef, {
-        displayName: result.user.displayName,
-        email: result.user.email,
-        photoURL: result.user.photoURL,
-      });
+      await recordSignIn(result.user);
       return true;
     } catch (error) {
       console.error("Google login error:", error);
@@ -49,6 +70,7 @@ export const AuthProvider = ({ children }) => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setCurrentUser(user || null);
       setLoading(false);
+      if (user) track("session_start");
     });
 
     return unsubscribe;

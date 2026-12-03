@@ -77,6 +77,7 @@ GEMINI_API_KEY
 FIREBASE_SERVICE_ACCOUNT_JSON
 FIREBASE_DATABASE_URL
 ALLOWED_ORIGINS
+ADMIN_EMAILS
 ```
 
 `FIREBASE_SERVICE_ACCOUNT_JSON` must contain the complete Firebase service
@@ -146,6 +147,56 @@ verify the token with Firebase Admin before calling Gemini.
 
 The standard PDF and DOCX exports intentionally do not imitate every visual
 template.
+
+## Admin panel
+
+`/admin` is a private panel for the site owner: registered users, how and when
+the app is used, blog content, the site announcement, published resumes,
+other admins and an audit log. It is served by one Netlify Function
+(`netlify/functions/admin.js`) that verifies the caller on every request.
+
+Setup:
+
+1. Set `ADMIN_EMAILS` (comma-separated Google account addresses) in Netlify
+   under *Site configuration → Environment variables*, and in the local `.env`.
+   It is read only by the function; never prefix it with `VITE_` and never put
+   an address in the code.
+2. Deploy the database rules: `npx firebase-tools deploy --only database`.
+3. Redeploy the site so the function picks up the variable.
+4. Sign in to the app with an allowlisted account and open `/admin` once. The
+   function stores an `admin` custom claim on the account and the page
+   refreshes its token; from then on an **Admin** button appears in the
+   dashboard header. Locally the panel needs `npx netlify dev` (plain
+   `npm run dev` has no functions).
+
+Who is an admin: an account whose ID token carries the `admin` claim, or whose
+verified email is in `ADMIN_EMAILS`. Admins can grant or remove access for
+other existing accounts under *Settings → Admins*. An allowlisted address can
+only be removed by taking it out of `ADMIN_EMAILS` and then removing its access
+in the panel (removing it from the variable alone does not clear the claim).
+
+What is recorded: when a signed-in person uses a feature, the app writes
+`usageEvents/{uid}/{id} = { type, at, path }`, where `type` is one of a fixed
+list (for example `resume_created`, `export_pdf`, `ai_used`) and `path` is the
+first URL segment only. The profile also keeps `createdAt`, `lastLoginAt` and
+`lastActiveAt`. No resume content or typed text is recorded, and the privacy
+page says so. Events older than 90 days can be removed from *Settings*.
+
+What admins can and cannot see: counts, account details from Firebase
+Authentication, resume titles and dates, and published resumes (which are
+public anyway). Private resume content is never sent to the panel, and the
+database rules do not let an admin read `users/{uid}/resumes`.
+
+Content lives in the Realtime Database: `content/blogPosts/{slug}` (published
+posts written in the panel), `contentDrafts/blogPosts/{slug}` (admin-only
+drafts), `content/blogOverrides/{slug}` (`hidden` / `featured` for the built-in
+posts in `src/content/blog/posts`, whose text is edited in the code) and
+`content/site/announcement`. Every change made from the panel is written to
+`adminAudit` and shown under *Settings → Audit log*.
+
+Rule changes can be checked against the Firebase database emulator; the unit
+tests in `tests/database-rules.test.js` and `tests/admin-function.test.js`
+cover the rule contract, the admin gate and the aggregation helpers.
 
 ## Commands
 
@@ -349,3 +400,155 @@ bottom bar.
 - Text colours meet WCAG AA on the surface. Inputs and selected items keep a
   visible outline as well as a shadow, because shadow-only neumorphism does not
   give controls a 3:1 boundary.
+
+## SEO and blog — December 2026
+
+### What search engines and link previews see
+
+The app is a client-rendered SPA, so on its own every URL would serve the same
+empty shell to anything that does not run JavaScript (LinkedIn, WhatsApp, Slack
+and X previews never do). `npm run build` therefore runs
+`scripts/prerender.mjs` after `vite build`. For the home page, the static
+pages, `/blogs`, each topic page and every post it writes a static HTML file
+containing that page's own title, description, canonical URL, Open Graph and
+Twitter tags, robots tag and JSON-LD, plus real, readable content inside
+`#root` (the full article for posts). React then mounts with `createRoot` and
+replaces that content; there is no hydration. The same script writes
+`sitemap.xml`, `robots.txt` and an Atom feed (`/feed.xml`) to `public/` and
+`dist/`.
+
+- One source of truth: `src/seo/` (`site.js`, `routes.js`, `meta.js`) is plain
+  JavaScript used by both the prerender script and the runtime `<Seo>`
+  component (`src/components/Seo/`), which swaps the managed tags (marked
+  `data-seo`) on every navigation. `RouteSeo` in `App.jsx` gives each path a
+  default (and `noindex` for private or unknown paths); a page's own `<Seo>`
+  overrides it. To change a title or description, edit `src/seo/routes.js`.
+- URLs have no trailing slash. Pages are written as `dist/blog/<slug>.html`,
+  which Netlify serves at `/blog/<slug>` directly, with no redirect.
+- Admin-written posts (Realtime Database `content/blogPosts`, with
+  `content/blogOverrides` hiding or featuring built-in posts) are fetched from
+  the public REST endpoint at build time when `VITE_FIREBASE_DATABASE_URL` or
+  `FIREBASE_DATABASE_URL` is set and reachable, and skipped silently otherwise.
+  A post published after the last deploy is still shown by the app, but is only
+  prerendered and added to the sitemap by the next deploy: trigger a deploy
+  after publishing from the admin panel (a Netlify build hook is the easy way).
+- The FAQ structured data on the home page is generated from
+  `src/content/faq.js`, the same list the visible FAQ renders. The product is
+  described as a free-to-use `WebApplication`; no ratings, reviews or prices
+  are claimed.
+
+### What is and is not indexed
+
+| Indexed (`index, follow`, in the sitemap) | Not indexed |
+| --- | --- |
+| `/`, `/about-us`, `/our-team`, `/contact-us`, `/privacy-policy`, `/terms-and-conditions`, `/copyright` | `/dashboard`, `/resume/*`, `/admin/*` (meta robots, `X-Robots-Tag`, and `robots.txt`) |
+| `/blogs`, `/blogs/category/<topic>`, `/blog/<slug>` | `/preview-only/*`, `/portfolio/*` (old share links) |
+| `/r/<slug>` only when its owner turns on "Let search engines list this page" | `/r/<slug>` by default, search views (`/blogs?q=…` canonicalise to the listing), and not-found pages |
+
+### Netlify behaviour relied on
+
+Routing is in `public/_redirects`; `netlify.toml` no longer has a catch-all.
+
+- Existing files win over rewrites that are not forced, so prerendered pages
+  are served as files and `/blog/<slug>` resolves to `blog/<slug>.html`.
+- Client-rendered routes (`/dashboard`, `/resume/*`, `/admin/*`, `/r/*`,
+  `/preview-only/*`, `/portfolio/*`, and `/blog/*` for posts not yet
+  prerendered) are rewritten to `app.html`, a neutral, empty copy of the shell
+  with no canonical or robots tag. **When you add a client-rendered route to
+  `App.jsx`, add it to `public/_redirects`** (`tests/seo-build-config.test.js`
+  fails if you forget).
+- Everything else gets `404.html` with a real 404 status. That file still
+  loads the app, which shows its "Page not found" screen (also `noindex`), so
+  a route missing from `_redirects` keeps working for people; only its status
+  code is wrong. The trade-off against the old `/* → /index.html 200` rule is
+  that list to maintain, in exchange for no soft 404s and missing assets no
+  longer answering with HTML.
+- The service worker precaches `app.html` (not `index.html`, the prerendered
+  pages or article chunks) and uses it as the navigation fallback, so returning
+  visitors and the installed app never flash home-page content on other routes.
+- `public/_headers` sends `X-Robots-Tag: noindex` for the private areas and
+  keeps prerendered HTML revalidated on every request.
+
+None of the Netlify behaviour can be exercised locally; check it once after
+the first deploy (see below).
+
+### Adding a blog post
+
+Create `src/content/blog/posts/<slug>.js` (the file name must equal the slug):
+
+```js
+export default {
+  slug: "my-post",
+  title: "At most 65 characters",
+  description: "120 to 155 characters, used for search results and cards.",
+  category: "resume-basics", // an id from src/content/blog/categories.js
+  tags: ["resume length"],
+  publishedAt: "2026-12-01",
+  updatedAt: "2026-12-01",
+  readMinutes: 6,
+  body: `Markdown…`,
+};
+```
+
+Nothing else needs registering: the index, topic counts, related posts,
+prerendering, sitemap and feed pick it up. The body is Markdown limited to
+`##`/`###` headings, paragraphs, `- ` and `1. ` lists, `**bold**`, `*italic*`,
+`> ` blockquotes (which may contain paragraphs and bullet lists) and links.
+`src/content/blog/markdown.js` escapes all HTML and renders only those
+constructs; links to `/…` use the router and external links open in a new tab
+with `rel="noopener noreferrer"`. `tests/blog-markdown.test.js` renders every
+post and fails on leftover Markdown, unknown tags or links to posts that do not
+exist. The index loads post metadata only (`virtual:blog-manifest`, from
+`scripts/blog-manifest-plugin.mjs`); each body is its own chunk, fetched when
+the post is opened. Covers are drawn from the category
+(`src/pages/blog/covers.jsx`); there are no per-post images, and all posts
+share `public/og-default.png` as their social image.
+
+### Share links with readable slugs
+
+Publishing a resume now gives it a link such as
+`/r/alex-morgan-product-designer-k3x9wq`: the name and job title, ASCII-folded
+(`src/services/shareSlug.js`), plus a six-character random suffix that keeps it
+unique and hard to guess. The owner can edit the readable part in the share
+dialog (lowercase letters, digits and hyphens; availability is checked; the
+suffix is kept). Renaming frees the old link.
+
+```text
+publicSlugs/{slug}                                 { uid, resumeId, createdAt }
+users/{uid}/resumes/{id}/metadata/sharing/slug     kept across unpublish/republish
+publicResumes/{uid}/{id}/slug, indexable           copied into the public snapshot
+```
+
+A single slug is publicly readable, but the `publicSlugs` list is not, so links
+cannot be enumerated. Only the owner can create, change or delete a mapping,
+and it must point at one of their own resumes. Unpublishing or deleting a
+resume removes its mapping; duplicating a resume does not copy the link. Old
+`/preview-only/{uid}/{id}` links keep working and declare the `/r/…` address as
+canonical. Public resumes are `noindex` unless the owner opts in, in which case
+the page becomes indexable and adds `ProfilePage`/`Person` structured data
+built only from the fields they chose to share.
+
+Deploy the rules before releasing this (`publicSlugs` is new):
+
+```bash
+npx firebase-tools deploy --only database
+```
+
+### After deploying
+
+1. Deploy the database rules (above), then the site.
+2. Spot-check routing on the live site: `curl -I https://makemyforte.com/blog/<a-slug>`
+   returns 200 with no redirect, `curl -s … | grep '<title>'` shows the post's
+   title, `/dashboard` still loads after a hard refresh, and
+   `curl -I https://makemyforte.com/no-such-page` returns 404.
+3. In Google Search Console, verify `makemyforte.com` as a Domain property
+   (DNS TXT record), then submit `https://makemyforte.com/sitemap.xml` under
+   Sitemaps. Do the same in Bing Webmaster Tools if you want Bing and
+   DuckDuckGo coverage.
+4. Use URL Inspection on the home page and one post ("Test live URL", then
+   "View tested page") to confirm Google sees the content and the canonical.
+5. Run a post and the home page through the Rich Results Test
+   (search.google.com/test/rich-results) and the Schema Markup Validator
+   (validator.schema.org).
+6. Paste a post URL into LinkedIn's Post Inspector to confirm the preview
+   card (title, description and the 1200×630 image).

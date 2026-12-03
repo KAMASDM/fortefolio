@@ -27,7 +27,8 @@ import {
   InstallSection,
   LandingFooter,
 } from "../components/Landing/Closing";
-import { ink } from "../design/tokens";
+import { ink, neu } from "../design/tokens";
+import SiteAnnouncement from "../components/SiteAnnouncement";
 
 const jump = (id) =>
   document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -87,6 +88,20 @@ function LandingPage() {
         Skip to content
       </Box>
       <LandingNav auth={auth} />
+      {/* Sits under the navigation bar, clear of its centre bump; renders
+          nothing when no announcement is switched on. */}
+      <SiteAnnouncement
+        tone="night"
+        sx={{ width: "100%", maxWidth: 720 }}
+        containerSx={{
+          display: "flex",
+          justifyContent: "center",
+          px: 1.5,
+          pt: "44px",
+          pb: 1.5,
+          bgcolor: neu.night.overlay,
+        }}
+      />
       <Box component="main" id="main">
         <Hero auth={auth} />
         {/* The light sheet curves up over the indigo hero, as on the dashboard. */}

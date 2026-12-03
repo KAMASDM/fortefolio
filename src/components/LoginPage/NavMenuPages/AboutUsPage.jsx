@@ -136,7 +136,7 @@ function AboutUsPage() {
             paragraph
             sx={{ mb: 2, color: lavenderPalette.text, lineHeight: 1.8 }}
           >
-            At **MakeMyForte**, our mission is to empower individuals to craft
+            At <strong>MakeMyForte</strong>, our mission is to empower individuals to craft
             professional, impactful, and personalized resumes with unparalleled
             ease and efficiency. We believe that a well-designed resume is more
             than just a document; it's a powerful tool that unlocks career
