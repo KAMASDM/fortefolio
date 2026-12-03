@@ -11,6 +11,7 @@
 
 /dashboard         /app.html   200
 /resume/*          /app.html   200
+/jobs              /app.html   200
 /admin             /app.html   200
 /admin/*           /app.html   200
 /r/*               /app.html   200

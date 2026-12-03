@@ -78,7 +78,7 @@
           ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
           ".validate": "newData.hasChildren(['type', 'at'])",
           "type": {
-            ".validate": "newData.isString() && newData.val().matches(/^(session_start|resume_created|resume_opened|resume_deleted|resume_duplicated|preview_opened|export_pdf|export_docx|export_print|resume_published|resume_unpublished|ai_used|coach_fix_applied|template_changed|import_used|backup_downloaded|app_installed)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(session_start|resume_created|resume_opened|resume_deleted|resume_duplicated|preview_opened|export_pdf|export_docx|export_print|resume_published|resume_unpublished|ai_used|coach_fix_applied|template_changed|import_used|backup_downloaded|app_installed|jobs_searched|job_apply_clicked|job_saved)$/)"
           },
           "at": {
             ".validate": "newData.val() === now"

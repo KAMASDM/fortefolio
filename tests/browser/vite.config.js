@@ -19,6 +19,8 @@ export default defineConfig({
         // Admin panel, usage events and the announcement never reach Firebase.
         if (/\/services\/(?:adminService|usage|announcement)(?:\.js)?$/.test(source))
           return file("./mockAdminServices.js");
+        if (/\/services\/jobsService(?:\.js)?$/.test(source))
+          return file("./mockJobsService.js");
       },
     },
     react(),

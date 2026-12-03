@@ -50,6 +50,7 @@ import {
   PublicOff as PublicOffIcon,
   HomeRounded as HomeRoundedIcon,
   AdminPanelSettingsRounded as AdminIcon,
+  WorkRounded as WorkIcon,
 } from "@mui/icons-material";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
@@ -545,6 +546,27 @@ function DashboardPage() {
                   {currentUser.displayName || currentUser.email}
                 </Typography>
               )}
+              <Button
+                component={Link}
+                to="/jobs"
+                size="small"
+                aria-label="Find jobs"
+                startIcon={<WorkIcon fontSize="small" />}
+                sx={{
+                  display: { xs: "none", sm: "inline-flex" },
+                  minHeight: 40,
+                  px: 1.75,
+                  borderRadius: 999,
+                  color: "#fff",
+                  fontWeight: 700,
+                  ...nightRaised,
+                  "&:hover": { background: neu.night.face },
+                  "&:active": { boxShadow: neu.night.shadow.pressed },
+                  "&.Mui-focusVisible": { outline: "2px solid #fff", outlineOffset: 2 },
+                }}
+              >
+                Jobs
+              </Button>
               {isAdmin && (
                 <Button
                   component={Link}
@@ -811,6 +833,12 @@ function DashboardPage() {
           },
         ]}
         right={[
+          {
+            key: "jobs",
+            label: "Jobs",
+            icon: <WorkIcon />,
+            onClick: () => navigate("/jobs"),
+          },
           {
             key: "search",
             label: "Search",

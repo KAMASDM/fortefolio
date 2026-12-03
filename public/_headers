@@ -68,6 +68,8 @@
   X-Robots-Tag: noindex, nofollow
 /resume/*
   X-Robots-Tag: noindex, nofollow
+/jobs
+  X-Robots-Tag: noindex, nofollow
 /admin
   X-Robots-Tag: noindex, nofollow
 /admin/*

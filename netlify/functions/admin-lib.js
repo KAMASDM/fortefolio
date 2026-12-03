@@ -22,6 +22,9 @@ const EVENT_TYPES = [
   "import_used",
   "backup_downloaded",
   "app_installed",
+  "jobs_searched",
+  "job_apply_clicked",
+  "job_saved",
 ];
 
 const BLOG_CATEGORIES = [

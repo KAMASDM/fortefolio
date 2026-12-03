@@ -45,6 +45,9 @@ export const EVENT_LABELS = {
   import_used: "Imported a resume",
   backup_downloaded: "Downloaded a backup",
   app_installed: "Installed the app",
+  jobs_searched: "Searched for jobs",
+  job_apply_clicked: "Opened a job to apply",
+  job_saved: "Saved a job",
 };
 
 export const AUDIT_LABELS = {

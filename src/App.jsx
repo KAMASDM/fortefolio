@@ -45,6 +45,7 @@ const ContactUs = lazy(
 );
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
+const JobsPage = lazy(() => import("./pages/JobsPage"));
 
 function ProtectedRoute({ children }) {
   const { currentUser, loading } = useAuth();
@@ -102,6 +103,14 @@ function ApplicationRoutes() {
             element={
               <ProtectedRoute>
                 <ResumeBuilderPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/jobs"
+            element={
+              <ProtectedRoute>
+                <JobsPage />
               </ProtectedRoute>
             }
           />

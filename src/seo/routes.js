@@ -102,7 +102,7 @@ export const PUBLIC_NAV = [
 
 // Signed-in or personal areas. Never indexed; also sent as X-Robots-Tag
 // from public/_headers and disallowed in robots.txt.
-export const PRIVATE_PREFIXES = ["/dashboard", "/resume/", "/admin", "/preview-only/", "/portfolio/"];
+export const PRIVATE_PREFIXES = ["/dashboard", "/resume/", "/admin", "/jobs", "/preview-only/", "/portfolio/"];
 
 export const isPrivatePath = (pathname = "/") =>
   PRIVATE_PREFIXES.some(
@@ -112,7 +112,7 @@ export const isPrivatePath = (pathname = "/") =>
       pathname.startsWith(prefix.endsWith("/") ? prefix : `${prefix}/`),
   );
 
-export const ROBOTS_DISALLOW = ["/dashboard", "/resume/", "/admin", "/preview-only/", "/portfolio/", "/.netlify/"];
+export const ROBOTS_DISALLOW = ["/dashboard", "/resume/", "/admin", "/jobs", "/preview-only/", "/portfolio/", "/.netlify/"];
 
 export const findStaticPage = (pathname) =>
   STATIC_PAGES.find((page) => page.path === pathname) || null;

@@ -2,6 +2,7 @@ User-agent: *
 Disallow: /dashboard
 Disallow: /resume/
 Disallow: /admin
+Disallow: /jobs
 Disallow: /preview-only/
 Disallow: /portfolio/
 Disallow: /.netlify/

@@ -202,6 +202,14 @@ const Privacy = () => {
                 are useful and to improve the Service, and they are visible
                 only to the administrators of MakeMyForte.
               </Typography>
+              <Typography component="li" variant="body1">
+                **Job Search:** When you search for jobs, the job title,
+                location and country you search for are sent to our job
+                listing providers (Adzuna or Jobicy) to fetch openings. Your
+                resume and your identity are not sent. Matching against your
+                resume happens in your browser, and the jobs you save or mark
+                as applied are stored only in that browser.
+              </Typography>
             </Box>
 
             <Typography

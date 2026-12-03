@@ -25,6 +25,9 @@ export const EVENT_TYPES = [
   "import_used",
   "backup_downloaded",
   "app_installed",
+  "jobs_searched",
+  "job_apply_clicked",
+  "job_saved",
 ];
 
 const SECOND = 1000;
@@ -36,6 +39,7 @@ const THROTTLE = {
   preview_opened: 60 * SECOND,
   template_changed: 30 * SECOND,
   coach_fix_applied: 10 * SECOND,
+  jobs_searched: 20 * SECOND,
 };
 const ACTIVE_BUMP_MS = 5 * 60 * SECOND;
 const MAX_EVENTS_PER_VISIT = 200;
