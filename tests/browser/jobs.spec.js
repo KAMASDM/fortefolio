@@ -19,6 +19,15 @@ test("jobs are searched from the resume, ranked, saved and tracked", async ({ pa
   await expect(cards.first()).toContainText("100%");
   await expect(cards.first()).toContainText("Mentions your skills: Figma, Research, Prototyping");
   await expect(cards.last().getByRole("heading", { level: 3 })).toHaveText("Office Manager");
+  // No match, no badge; and every label points at a real field.
+  await expect(cards.last()).not.toContainText("match");
+  const orphans = await page.evaluate(() =>
+    [...document.querySelectorAll("label[for]")]
+      .filter((label) => !document.getElementById(label.htmlFor))
+      .map((label) => label.textContent),
+  );
+  expect(orphans).toEqual([]);
+  await expect(page.getByRole("combobox", { name: "Country" })).toBeVisible();
   const query = await page.evaluate(() => window.__jobQueries[0]);
   expect(Object.keys(query).sort()).toEqual(["country", "remoteOnly", "what", "where"]);
 

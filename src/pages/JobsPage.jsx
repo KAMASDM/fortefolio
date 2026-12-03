@@ -59,11 +59,46 @@ const EMPTY_RESULTS = {
   query: null,
 };
 
-const selectSx = {
+const fieldSx = {
   ...nightField,
+  "& .MuiOutlinedInput-root": {
+    ...nightField["& .MuiOutlinedInput-root"],
+    minHeight: 46,
+  },
+  "& .MuiOutlinedInput-input": { px: 2.25 },
   "& .MuiSelect-select": { color: "#fff" },
-  "& .MuiInputLabel-root": { color: neu.night.soft },
+  "& .MuiOutlinedInput-root.Mui-focused": {
+    boxShadow: `${neu.night.shadow.pressed}, 0 0 0 3px rgba(191, 173, 255, 0.35)`,
+  },
 };
+
+const labelSx = {
+  display: "block",
+  mb: 0.75,
+  ml: 1.5,
+  fontSize: "0.8125rem",
+  fontWeight: 600,
+  letterSpacing: "0.01em",
+  color: neu.night.soft,
+};
+
+// A label that sits above its control, on the panel, where it stays readable.
+const Field = ({ id, label, select = false, children, sx }) => (
+  <Box sx={{ minWidth: 0, ...sx }}>
+    {select ? (
+      <Typography component="span" id={`${id}-label`} sx={labelSx}>
+        {label}
+      </Typography>
+    ) : (
+      <Typography component="label" htmlFor={id} sx={labelSx}>
+        {label}
+      </Typography>
+    )}
+    {children}
+  </Box>
+);
+
+const MENU_PROPS = { PaperProps: { sx: { maxHeight: 320, borderRadius: "16px" } } };
 
 const MatchBadge = ({ match }) => {
   const strong = match.score >= 70;
@@ -129,7 +164,7 @@ const JobCard = ({ job, status, onStatus, onApply }) => {
             {[job.company, job.location].filter(Boolean).join(" · ")}
           </Typography>
         </Box>
-        {job.match && <MatchBadge match={job.match} />}
+        {job.match?.score > 0 && <MatchBadge match={job.match} />}
       </Box>
 
       {(facts.length > 0 || job.remote || applied) && (
@@ -514,53 +549,85 @@ export default function JobsPage() {
             }}
           >
             {resumes && resumes.length > 1 && (
+              <Field id="jobs-resume" label="Match against" select sx={{ gridColumn: { sm: "1 / -1" } }}>
+                <TextField
+                  select
+                  fullWidth
+                  hiddenLabel
+                  size="small"
+                  name="resume"
+                  value={selected?.id || ""}
+                  onChange={(event) => setResumeId(event.target.value)}
+                  SelectProps={{ labelId: "jobs-resume-label", id: "jobs-resume", MenuProps: MENU_PROPS }}
+                  sx={fieldSx}
+                >
+                  {resumes.map((record) => (
+                    <MenuItem key={record.id} value={record.id}>
+                      {record.metadata?.title || "Untitled resume"}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Field>
+            )}
+            <Field id="jobs-what" label="Job title or keyword">
+              <TextField
+                id="jobs-what"
+                fullWidth
+                hiddenLabel
+                size="small"
+                name="what"
+                placeholder="e.g. Frontend developer"
+                autoComplete="off"
+                value={form.what}
+                inputRef={titleRef}
+                onChange={(event) => setForm((current) => ({ ...current, what: event.target.value }))}
+                inputProps={{ maxLength: 80 }}
+                sx={fieldSx}
+              />
+            </Field>
+            <Field id="jobs-where" label="City or region (optional)">
+              <TextField
+                id="jobs-where"
+                fullWidth
+                hiddenLabel
+                size="small"
+                name="where"
+                placeholder="Anywhere in the country"
+                autoComplete="off"
+                value={form.where}
+                onChange={(event) => setForm((current) => ({ ...current, where: event.target.value }))}
+                inputProps={{ maxLength: 80 }}
+                sx={fieldSx}
+              />
+            </Field>
+            <Field id="jobs-country" label="Country" select>
               <TextField
                 select
+                fullWidth
+                hiddenLabel
                 size="small"
-                label="Match against"
-                value={selected?.id || ""}
-                onChange={(event) => setResumeId(event.target.value)}
-                sx={{ ...selectSx, gridColumn: { sm: "1 / -1" } }}
+                name="country"
+                value={form.country}
+                onChange={(event) => setForm((current) => ({ ...current, country: event.target.value }))}
+                SelectProps={{ labelId: "jobs-country-label", id: "jobs-country", MenuProps: MENU_PROPS }}
+                sx={fieldSx}
               >
-                {resumes.map((record) => (
-                  <MenuItem key={record.id} value={record.id}>
-                    {record.metadata?.title || "Untitled resume"}
+                {JOB_COUNTRIES.map((country) => (
+                  <MenuItem key={country.code} value={country.code}>
+                    {country.name}
                   </MenuItem>
                 ))}
               </TextField>
-            )}
-            <TextField
-              size="small"
-              label="Job title or keyword"
-              value={form.what}
-              inputRef={titleRef}
-              onChange={(event) => setForm((current) => ({ ...current, what: event.target.value }))}
-              inputProps={{ maxLength: 80 }}
-              sx={selectSx}
-            />
-            <TextField
-              size="small"
-              label="City or region (optional)"
-              value={form.where}
-              onChange={(event) => setForm((current) => ({ ...current, where: event.target.value }))}
-              inputProps={{ maxLength: 80 }}
-              sx={selectSx}
-            />
-            <TextField
-              select
-              size="small"
-              label="Country"
-              value={form.country}
-              onChange={(event) => setForm((current) => ({ ...current, country: event.target.value }))}
-              sx={selectSx}
+            </Field>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "flex-end",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: 1.5,
+              }}
             >
-              {JOB_COUNTRIES.map((country) => (
-                <MenuItem key={country.code} value={country.code}>
-                  {country.name}
-                </MenuItem>
-              ))}
-            </TextField>
-            <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1.5 }}>
               <FormControlLabel
                 control={
                   <Switch
@@ -568,17 +635,31 @@ export default function JobsPage() {
                     onChange={(event) =>
                       setForm((current) => ({ ...current, remoteOnly: event.target.checked }))
                     }
+                    sx={{
+                      "& .MuiSwitch-track": { backgroundColor: neu.night.muted, opacity: 0.6 },
+                      "& .Mui-checked + .MuiSwitch-track": { backgroundColor: "#BFADFF", opacity: 0.9 },
+                      "& .Mui-checked .MuiSwitch-thumb": { backgroundColor: "#fff" },
+                    }}
                   />
                 }
                 label="Remote only"
-                sx={{ color: neu.night.soft, ml: 0 }}
+                sx={{ color: "#fff", ml: 0, minHeight: 46, "& .MuiFormControlLabel-label": { fontWeight: 600, fontSize: "0.9375rem" } }}
               />
               <Button
                 type="submit"
                 variant="contained"
                 startIcon={<SearchRounded />}
                 disabled={results.status === "loading"}
-                sx={{ background: gradients.glow, borderRadius: 999, px: 3 }}
+                sx={{
+                  minHeight: 46,
+                  px: 3,
+                  borderRadius: 999,
+                  fontWeight: 700,
+                  color: "#fff",
+                  background: gradients.glow,
+                  boxShadow: neu.night.shadow.brand,
+                  "&.Mui-disabled": { color: "rgba(255,255,255,0.75)", opacity: 0.7 },
+                }}
               >
                 Search jobs
               </Button>
