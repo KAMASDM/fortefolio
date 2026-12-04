@@ -77,6 +77,7 @@ import {
 
 import { gradients, lavenderPalette, neu } from "../design/tokens";
 import { useAdmin } from "../hooks/useAdmin";
+import BusinessCenterRounded from "@mui/icons-material/BusinessCenterRounded";
 import { track } from "../services/usage";
 import SiteAnnouncement from "../components/SiteAnnouncement";
 function DashboardPage() {
@@ -566,6 +567,30 @@ function DashboardPage() {
                 }}
               >
                 Jobs
+              </Button>
+              <Button
+                component={Link}
+                to="/employer"
+                size="small"
+                aria-label="Post a job"
+                startIcon={<BusinessCenterRounded fontSize="small" />}
+                sx={{
+                  minHeight: 40,
+                  minWidth: 40,
+                  px: { xs: 0, sm: 1.75 },
+                  "& .MuiButton-startIcon": { mx: { xs: 0, sm: undefined } },
+                  borderRadius: 999,
+                  color: "#fff",
+                  fontWeight: 700,
+                  ...nightRaised,
+                  "&:hover": { background: neu.night.face },
+                  "&:active": { boxShadow: neu.night.shadow.pressed },
+                  "&.Mui-focusVisible": { outline: "2px solid #fff", outlineOffset: 2 },
+                }}
+              >
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                  Hire
+                </Box>
               </Button>
               {isAdmin && (
                 <Button

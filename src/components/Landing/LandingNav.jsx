@@ -32,6 +32,7 @@ const pages = [
   { label: "About", to: "/about-us" },
   { label: "Blog", to: "/blogs" },
   { label: "Contact", to: "/contact-us" },
+  { label: "For employers", to: "/employer" },
 ];
 
 export const Wordmark = ({ light = false, size = 34 }) => (

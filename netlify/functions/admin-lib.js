@@ -25,6 +25,9 @@ const EVENT_TYPES = [
   "jobs_searched",
   "job_apply_clicked",
   "job_saved",
+  "employer_registered",
+  "job_posted",
+  "job_applied",
 ];
 
 const BLOG_CATEGORIES = [

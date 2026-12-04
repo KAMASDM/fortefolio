@@ -78,7 +78,7 @@
           ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
           ".validate": "newData.hasChildren(['type', 'at'])",
           "type": {
-            ".validate": "newData.isString() && newData.val().matches(/^(session_start|resume_created|resume_opened|resume_deleted|resume_duplicated|preview_opened|export_pdf|export_docx|export_print|resume_published|resume_unpublished|ai_used|coach_fix_applied|template_changed|import_used|backup_downloaded|app_installed|jobs_searched|job_apply_clicked|job_saved)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(session_start|resume_created|resume_opened|resume_deleted|resume_duplicated|preview_opened|export_pdf|export_docx|export_print|resume_published|resume_unpublished|ai_used|coach_fix_applied|template_changed|import_used|backup_downloaded|app_installed|jobs_searched|job_apply_clicked|job_saved|employer_registered|job_posted|job_applied)$/)"
           },
           "at": {
             ".validate": "newData.val() === now"
@@ -212,6 +212,166 @@
       },
       "$other": {
         ".validate": false
+      }
+    },
+    "employers": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.hasChildren(['companyName', 'contactEmail', 'createdAt', 'updatedAt'])",
+        "companyName": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "contactEmail": {
+          ".validate": "newData.isString() && newData.val().length <= 200 && newData.val().contains('@')"
+        },
+        "website": {
+          ".validate": "newData.isString() && newData.val().length <= 200 && (newData.val().beginsWith('https://') || newData.val().beginsWith('http://'))"
+        },
+        "location": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "about": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "createdAt": {
+          ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "jobPosts": {
+      ".read": "auth != null",
+      ".indexOn": ["employerUid", "createdAt"],
+      "$jobId": {
+        ".write": "auth != null && ((root.child('employers').child(auth.uid).exists() && (!data.exists() || data.child('employerUid').val() === auth.uid) && (!newData.exists() || newData.child('employerUid').val() === auth.uid)) || (auth.token.admin === true && !newData.exists()))",
+        ".validate": "newData.hasChildren(['employerUid', 'title', 'company', 'description', 'type', 'remote', 'status', 'createdAt', 'updatedAt'])",
+        "employerUid": {
+          ".validate": "newData.isString() && newData.val() === auth.uid"
+        },
+        "title": {
+          ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 120"
+        },
+        "company": {
+          ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length >= 30 && newData.val().length <= 8000"
+        },
+        "location": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "country": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-z][a-z]$/)"
+        },
+        "remote": {
+          ".validate": "newData.isBoolean()"
+        },
+        "type": {
+          ".validate": "newData.isString() && newData.val().matches(/^(Full-time|Part-time|Contract|Internship|Temporary)$/)"
+        },
+        "salaryMin": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000"
+        },
+        "salaryMax": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000"
+        },
+        "salaryCurrency": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Z][A-Z][A-Z]$/)"
+        },
+        "salaryPeriod": {
+          ".validate": "newData.isString() && newData.val().matches(/^(year|month|hour)$/)"
+        },
+        "status": {
+          ".validate": "newData.isString() && newData.val().matches(/^(open|closed)$/)"
+        },
+        "createdAt": {
+          ".validate": "data.exists() ? newData.val() === data.val() : newData.val() === now"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "jobApplications": {
+      "$jobId": {
+        ".read": "auth != null && root.child('jobPosts').child($jobId).child('employerUid').val() === auth.uid",
+        ".write": "auth != null && !newData.exists() && root.child('jobPosts').child($jobId).child('employerUid').val() === auth.uid",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('jobPosts').child($jobId).child('status').val() === 'open' && root.child('jobPosts').child($jobId).child('employerUid').val() !== auth.uid))",
+          ".validate": "newData.hasChildren(['name', 'email', 'resumeTitle', 'appliedAt'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+          },
+          "email": {
+            ".validate": "newData.isString() && newData.val().length <= 200 && newData.val().contains('@')"
+          },
+          "phone": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "note": {
+            ".validate": "newData.isString() && newData.val().length <= 1500"
+          },
+          "resumeTitle": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
+          },
+          "appliedAt": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "applicationResumes": {
+      "$jobId": {
+        ".write": "auth != null && !newData.exists() && root.child('jobPosts').child($jobId).child('employerUid').val() === auth.uid",
+        "$uid": {
+          ".read": "auth != null && (auth.uid === $uid || root.child('jobPosts').child($jobId).child('employerUid').val() === auth.uid)",
+          ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (root.child('jobPosts').child($jobId).child('status').val() === 'open' && root.child('jobPosts').child($jobId).child('employerUid').val() !== auth.uid))",
+          ".validate": "newData.hasChildren(['resumeData', 'presentation'])",
+          "resumeData": {
+            ".validate": "newData.hasChildren(['personalInfo'])"
+          },
+          "presentation": {
+            ".validate": "newData.hasChildren()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "userApplications": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$jobId": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.hasChildren(['appliedAt', 'title'])",
+          "appliedAt": {
+            ".validate": "newData.val() === now"
+          },
+          "title": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "company": {
+            ".validate": "newData.isString() && newData.val().length <= 100"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     },
     "adminAudit": {

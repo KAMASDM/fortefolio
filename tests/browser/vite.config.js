@@ -21,6 +21,8 @@ export default defineConfig({
           return file("./mockAdminServices.js");
         if (/\/services\/jobsService(?:\.js)?$/.test(source))
           return file("./mockJobsService.js");
+        if (/\/services\/employerService(?:\.js)?$/.test(source))
+          return file("./mockEmployerService.js");
       },
     },
     react(),

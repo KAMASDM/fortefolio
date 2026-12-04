@@ -7,11 +7,17 @@ import {
   Chip,
   CircularProgress,
   Container,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
   FormControlLabel,
   IconButton,
   Link,
   MenuItem,
   Skeleton,
+  Snackbar,
   Stack,
   Switch,
   Tab,
@@ -47,6 +53,16 @@ import {
 } from "../services/jobs/jobMatch";
 import { listTracked, readTracker, setJobStatus } from "../services/jobs/jobTracker";
 import { track } from "../services/usage";
+import ApplyDialog from "../components/Employer/ApplyDialog";
+import {
+  applyToJob,
+  subscribeJobPosts,
+  subscribeMyApplications,
+  withdrawApplication,
+} from "../services/employerService";
+import { DIRECT_PREFIX, filterDirectJobs, toListing } from "../services/employer/jobPostModel";
+
+const ORIGIN = typeof window !== "undefined" ? window.location.origin : "";
 
 const EMPTY_RESULTS = {
   status: "idle",
@@ -134,12 +150,46 @@ const MatchBadge = ({ match }) => {
   );
 };
 
-const JobCard = ({ job, status, onStatus, onApply }) => {
+// What a posting made on MakeMyForte offers in place of the job board link.
+const DirectActions = ({ job, applied, onDirectApply, onWithdraw }) => {
+  if (job.own) {
+    return (
+      <Button component={RouterLink} to="/employer" variant="outlined">
+        Manage your posting
+      </Button>
+    );
+  }
+  if (applied) {
+    return (
+      <Button onClick={() => onWithdraw(job)} aria-label={`Withdraw your application for ${job.title}`}>
+        Withdraw application
+      </Button>
+    );
+  }
+  if (job.status !== "open") {
+    return (
+      <Typography sx={{ fontSize: "0.875rem", color: ink[700] }}>
+        No longer accepting applications
+      </Typography>
+    );
+  }
+  return (
+    <Button
+      variant="contained"
+      onClick={() => onDirectApply(job)}
+      aria-label={`Apply with your resume for ${job.title}${job.company ? ` at ${job.company}` : ""}`}
+    >
+      Apply with resume
+    </Button>
+  );
+};
+
+const JobCard = ({ job, status, appliedDirect = false, onStatus, onApply, onDirectApply, onWithdraw }) => {
   const salary = formatSalary(job);
   const posted = formatPosted(job.postedAt);
   const facts = [job.type, salary, posted].filter(Boolean);
   const saved = status === "saved";
-  const applied = status === "applied";
+  const applied = job.direct ? appliedDirect : status === "applied";
   return (
     <Box
       component="li"
@@ -167,7 +217,7 @@ const JobCard = ({ job, status, onStatus, onApply }) => {
         {job.match?.score > 0 && <MatchBadge match={job.match} />}
       </Box>
 
-      {(facts.length > 0 || job.remote || applied) && (
+      {(facts.length > 0 || job.remote || applied || job.direct) && (
         <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 1.25 }}>
           {applied && (
             <Chip
@@ -177,6 +227,7 @@ const JobCard = ({ job, status, onStatus, onApply }) => {
               sx={{ bgcolor: accent.mintSoft, color: accent.mint, fontWeight: 700, "& .MuiChip-icon": { color: accent.mint } }}
             />
           )}
+          {job.direct && <Chip size="small" label="Direct apply" color="primary" sx={{ fontWeight: 700 }} />}
           {job.remote && <Chip size="small" label="Remote" variant="outlined" />}
           {facts.map((fact) => (
             <Chip key={fact} size="small" label={fact} variant="outlined" />
@@ -208,25 +259,31 @@ const JobCard = ({ job, status, onStatus, onApply }) => {
       )}
 
       <Stack direction="row" flexWrap="wrap" alignItems="center" gap={1} sx={{ mt: 2 }}>
-        <Button
-          component="a"
-          href={job.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="contained"
-          endIcon={<OpenInNewRounded />}
-          onClick={() => onApply(job)}
-          aria-label={`Apply for ${job.title}${job.company ? ` at ${job.company}` : ""} (opens in a new tab)`}
-        >
-          Apply
-        </Button>
-        <Button
-          onClick={() => onStatus(job, applied ? null : "applied")}
-          aria-pressed={applied}
-          aria-label={`${applied ? "Unmark" : "Mark"} ${job.title} as applied`}
-        >
-          {applied ? "Applied ✓" : "Mark as applied"}
-        </Button>
+        {job.direct ? (
+          <DirectActions job={job} applied={applied} onDirectApply={onDirectApply} onWithdraw={onWithdraw} />
+        ) : (
+          <>
+            <Button
+              component="a"
+              href={job.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              variant="contained"
+              endIcon={<OpenInNewRounded />}
+              onClick={() => onApply(job)}
+              aria-label={`Apply for ${job.title}${job.company ? ` at ${job.company}` : ""} (opens in a new tab)`}
+            >
+              Apply
+            </Button>
+            <Button
+              onClick={() => onStatus(job, applied ? null : "applied")}
+              aria-pressed={applied}
+              aria-label={`${applied ? "Unmark" : "Mark"} ${job.title} as applied`}
+            >
+              {applied ? "Applied ✓" : "Mark as applied"}
+            </Button>
+          </>
+        )}
         <Tooltip title={saved ? "Remove from saved" : "Save for later"}>
           <IconButton
             onClick={() => onStatus(job, saved ? null : "saved")}
@@ -265,11 +322,28 @@ export default function JobsPage() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [tab, setTab] = useState("matches");
   const [tracker, setTracker] = useState(() => readTracker(uid));
+  const [posts, setPosts] = useState([]);
+  const [myApplications, setMyApplications] = useState({});
+  const [applyFor, setApplyFor] = useState(null);
+  const [withdrawing, setWithdrawing] = useState(null);
+  const [notice, setNotice] = useState("");
   const requestRef = useRef(0);
   const primedRef = useRef("");
   const titleRef = useRef(null);
+  const pinnedPost = params.get("post") || "";
 
   useEffect(() => setTracker(readTracker(uid)), [uid]);
+
+  // Jobs posted by employers on MakeMyForte, and the ones this person applied to.
+  useEffect(() => {
+    if (!uid) return undefined;
+    const stopPosts = subscribeJobPosts(setPosts, () => setPosts([]));
+    const stopApplications = subscribeMyApplications(uid, setMyApplications, () => setMyApplications({}));
+    return () => {
+      stopPosts();
+      stopApplications();
+    };
+  }, [uid]);
 
   useEffect(() => {
     if (!uid) return undefined;
@@ -364,6 +438,61 @@ export default function JobsPage() {
   const saved = useMemo(() => listTracked(tracker, "saved"), [tracker]);
   const applied = useMemo(() => listTracked(tracker, "applied"), [tracker]);
 
+  const listingById = useMemo(
+    () =>
+      new Map(
+        posts.map((post) => {
+          const listing = toListing(post, ORIGIN);
+          return [listing.id, { ...listing, own: listing.employerUid === uid }];
+        }),
+      ),
+    [posts, uid],
+  );
+  // A posting that is gone or closed is still shown where the person kept it.
+  const directListing = useCallback(
+    (postId, fallback = {}) =>
+      listingById.get(`${DIRECT_PREFIX}${postId}`) || {
+        ...toListing({ ...fallback, id: postId, status: "closed" }, ORIGIN),
+        postedAt: null,
+      },
+    [listingById],
+  );
+  const direct = useMemo(() => {
+    const pinnedId = `${DIRECT_PREFIX}${pinnedPost}`;
+    const relevant = filterDirectJobs([...listingById.values()], results.query).filter(
+      (listing) => listing.id !== pinnedId,
+    );
+    const pinned = listingById.get(pinnedId);
+    return [
+      ...(pinned ? rankJobs([pinned], matchProfile) : []),
+      ...rankJobs(relevant, matchProfile),
+    ];
+  }, [listingById, results.query, matchProfile, pinnedPost]);
+  const appliedDirect = useMemo(
+    () =>
+      Object.entries(myApplications)
+        .sort((a, b) => (b[1]?.appliedAt || 0) - (a[1]?.appliedAt || 0))
+        .map(([postId, application]) => directListing(postId, application)),
+    [myApplications, directListing],
+  );
+
+  const handleDirectApply = async (job, resume, details) => {
+    await applyToJob(uid, job, resume, details);
+    track("job_applied");
+    setApplyFor(null);
+    setNotice(`Application sent${job.company ? ` to ${job.company}` : ""}.`);
+  };
+  const confirmWithdraw = async () => {
+    const job = withdrawing;
+    setWithdrawing(null);
+    try {
+      await withdrawApplication(uid, job.postId);
+      setNotice("Application withdrawn.");
+    } catch {
+      setNotice("The application was not withdrawn. Please try again.");
+    }
+  };
+
   const handleStatus = (job, status) => {
     setTracker(setJobStatus(uid, job, status));
     if (status === "saved") track("job_saved");
@@ -377,19 +506,55 @@ export default function JobsPage() {
           key={job.id}
           job={job}
           status={tracker[job.id]?.status}
+          appliedDirect={job.direct && Boolean(myApplications[job.postId])}
           onStatus={handleStatus}
           onApply={handleApply}
+          onDirectApply={setApplyFor}
+          onWithdraw={setWithdrawing}
         />
       ))}
     </Box>
   );
 
-  const renderTracked = (entries, empty) =>
-    entries.length
-      ? renderList(entries.map((entry) => ({ ...entry.job, match: scoreJob(entry.job, matchProfile) })))
-      : empty;
+  const scored = (job) => ({ ...job, match: scoreJob(job, matchProfile) });
+  const renderTracked = (entries, empty, first = []) => {
+    const jobs = [
+      ...first,
+      ...entries.map((entry) =>
+        String(entry.job.id).startsWith(DIRECT_PREFIX)
+          ? directListing(String(entry.job.id).slice(DIRECT_PREFIX.length), entry.job)
+          : entry.job,
+      ),
+    ];
+    return jobs.length ? renderList(jobs.map(scored)) : empty;
+  };
 
-  const renderMatches = () => {
+  const renderDirect = () =>
+    direct.length > 0 && (
+      <Box component="section" aria-labelledby="direct-jobs-title" sx={{ mb: 4 }}>
+        <Typography id="direct-jobs-title" component="h2" sx={{ fontSize: "1.125rem", fontWeight: 800, color: ink[900] }}>
+          Hiring on MakeMyForte
+        </Typography>
+        <Typography sx={{ mt: 0.25, mb: 2, color: ink[700], fontSize: "0.9375rem" }}>
+          Posted here by the employer. Apply in one step with your resume.
+        </Typography>
+        {renderList(direct)}
+      </Box>
+    );
+
+  const renderMatches = () => (
+    <>
+      {renderDirect()}
+      {direct.length > 0 && results.status !== "idle" && (
+        <Typography component="h2" sx={{ mb: 2, fontSize: "1.125rem", fontWeight: 800, color: ink[900] }}>
+          From job boards
+        </Typography>
+      )}
+      {renderBoards()}
+    </>
+  );
+
+  const renderBoards = () => {
     if (results.status === "loading" || resumes === null) {
       return (
         <Box role="status" aria-label="Loading jobs" sx={{ display: "grid", gap: 2.5 }}>
@@ -414,6 +579,7 @@ export default function JobsPage() {
       );
     }
     if (results.status === "idle") {
+      if (direct.length > 0 && resumes.length > 0) return null;
       return resumes.length === 0 ? (
         <Message
           title="Search for a role, or start with a resume"
@@ -678,7 +844,7 @@ export default function JobsPage() {
           >
             <Tab value="matches" label="Matches" />
             <Tab value="saved" label={`Saved (${saved.length})`} />
-            <Tab value="applied" label={`Applied (${applied.length})`} />
+            <Tab value="applied" label={`Applied (${applied.length + appliedDirect.length})`} />
           </Tabs>
 
           {tab === "matches" && renderMatches()}
@@ -695,6 +861,7 @@ export default function JobsPage() {
               <Message title="No applications tracked yet">
                 After you apply for a job, choose “Mark as applied” to keep a record of it here.
               </Message>,
+              appliedDirect,
             )}
 
           <Typography sx={{ mt: 4, fontSize: "0.8125rem", color: ink[500], lineHeight: 1.6 }}>
@@ -706,11 +873,37 @@ export default function JobsPage() {
                 .{" "}
               </>
             )}
-            Apply opens the listing on the job board in a new tab. Saved and applied jobs are kept
-            in this browser only.
+            Apply opens the listing on the job board in a new tab. Saved jobs and jobs you mark as
+            applied are kept in this browser only. When you apply to an employer on MakeMyForte,
+            that employer receives a copy of the resume you choose.
           </Typography>
         </Container>
       </CurvedSheet>
+
+      <ApplyDialog
+        job={applyFor}
+        resumes={resumes || []}
+        defaultResumeId={selected?.id || ""}
+        account={currentUser}
+        onClose={() => setApplyFor(null)}
+        onApply={handleDirectApply}
+      />
+      <Dialog open={Boolean(withdrawing)} onClose={() => setWithdrawing(null)} aria-labelledby="withdraw-title">
+        <DialogTitle id="withdraw-title">Withdraw this application?</DialogTitle>
+        <DialogContent>
+          <DialogContentText>
+            {withdrawing?.company || "The employer"} will no longer see your application for “
+            {withdrawing?.title}” or the resume copy you sent.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={() => setWithdrawing(null)}>Keep application</Button>
+          <Button color="error" variant="contained" onClick={confirmWithdraw}>
+            Withdraw
+          </Button>
+        </DialogActions>
+      </Dialog>
+      <Snackbar open={Boolean(notice)} autoHideDuration={5000} onClose={() => setNotice("")} message={notice} />
 
       <Dock
         label="Jobs"

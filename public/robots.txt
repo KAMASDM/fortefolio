@@ -3,6 +3,7 @@ Disallow: /dashboard
 Disallow: /resume/
 Disallow: /admin
 Disallow: /jobs
+Disallow: /employer
 Disallow: /preview-only/
 Disallow: /portfolio/
 Disallow: /.netlify/

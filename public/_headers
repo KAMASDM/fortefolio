@@ -70,6 +70,8 @@
   X-Robots-Tag: noindex, nofollow
 /jobs
   X-Robots-Tag: noindex, nofollow
+/employer
+  X-Robots-Tag: noindex, nofollow
 /admin
   X-Robots-Tag: noindex, nofollow
 /admin/*

@@ -79,7 +79,69 @@ describe("database rule contract", () => {
       "import_used",
       "backup_downloaded",
       "app_installed",
+      "employer_registered",
+      "job_posted",
+      "job_applied",
     ].forEach((type) => expect(event.type[".validate"]).toContain(type));
+  });
+
+  it("lets only the owner write an employer profile", () => {
+    expect(rules.employers[".read"]).toBe("auth != null && auth.token.admin === true");
+    const employer = rules.employers.$uid;
+    expect(employer[".read"]).toBe("auth != null && auth.uid === $uid");
+    expect(employer[".write"]).toBe("auth != null && auth.uid === $uid");
+    expect(employer[".validate"]).toContain("hasChildren(['companyName', 'contactEmail', 'createdAt', 'updatedAt'])");
+    expect(employer.createdAt[".validate"]).toContain("newData.val() === data.val()");
+    expect(employer.$other[".validate"]).toBe(false);
+  });
+
+  it("lets signed-in users read job posts but only a registered employer write their own", () => {
+    expect(rules.jobPosts[".read"]).toBe("auth != null");
+    expect(rules.jobPosts[".write"]).toBeUndefined();
+    expect(rules.jobPosts[".indexOn"]).toEqual(["employerUid", "createdAt"]);
+    const post = rules.jobPosts.$jobId;
+    expect(post[".write"]).toContain("root.child('employers').child(auth.uid).exists()");
+    expect(post[".write"]).toContain("!data.exists() || data.child('employerUid').val() === auth.uid");
+    expect(post[".write"]).toContain("!newData.exists() || newData.child('employerUid').val() === auth.uid");
+    // Admins can take a posting down, never create or edit one.
+    expect(post[".write"]).toContain("auth.token.admin === true && !newData.exists()");
+    expect(post.employerUid[".validate"]).toContain("newData.val() === auth.uid");
+    expect(post.title[".validate"]).toContain("<= 120");
+    expect(post.description[".validate"]).toContain("<= 8000");
+    expect(post.status[".validate"]).toContain("(open|closed)");
+    expect(post.createdAt[".validate"]).toContain("newData.val() === data.val()");
+    expect(post.$other[".validate"]).toBe(false);
+  });
+
+  it("shows an application only to the applicant and the employer who posted the job", () => {
+    const employerOfJob = "root.child('jobPosts').child($jobId).child('employerUid').val() === auth.uid";
+    for (const branch of [rules.jobApplications, rules.applicationResumes]) {
+      // Nothing above a single job may be read or written.
+      expect(branch[".read"]).toBeUndefined();
+      expect(branch[".write"]).toBeUndefined();
+      // The employer may only clear a job's applications, when deleting the job.
+      expect(branch.$jobId[".write"]).toBe(`auth != null && !newData.exists() && ${employerOfJob}`);
+      const own = branch.$jobId.$uid;
+      expect(own[".write"]).toContain("auth.uid === $uid");
+      // Applying needs an open job that is not the applicant's own; withdrawing does not.
+      expect(own[".write"]).toContain("!newData.exists() ||");
+      expect(own[".write"]).toContain("child('status').val() === 'open'");
+      expect(own[".write"]).toContain("child('employerUid').val() !== auth.uid");
+      expect(own.$other[".validate"]).toBe(false);
+      expect(JSON.stringify(branch)).not.toContain("admin");
+    }
+    expect(rules.jobApplications.$jobId[".read"]).toBe(`auth != null && ${employerOfJob}`);
+    expect(rules.jobApplications.$jobId.$uid[".read"]).toBe("auth != null && auth.uid === $uid");
+    expect(rules.jobApplications.$jobId.$uid.appliedAt[".validate"]).toBe("newData.val() === now");
+    // Resume copies cannot be listed for a whole job, only opened one at a time.
+    expect(rules.applicationResumes.$jobId[".read"]).toBeUndefined();
+    expect(rules.applicationResumes.$jobId.$uid[".read"]).toBe(
+      `auth != null && (auth.uid === $uid || ${employerOfJob})`,
+    );
+    const mine = rules.userApplications.$uid;
+    expect(rules.userApplications[".read"]).toBeUndefined();
+    expect(mine[".read"]).toBe("auth != null && auth.uid === $uid");
+    expect(mine.$jobId[".write"]).toBe("auth != null && auth.uid === $uid");
   });
 
   it("makes site content public to read and admin-only to write", () => {

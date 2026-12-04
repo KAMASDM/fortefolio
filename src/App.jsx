@@ -46,6 +46,7 @@ const ContactUs = lazy(
 const PortfolioPage = lazy(() => import("./pages/PortfolioPage"));
 const AdminPage = lazy(() => import("./pages/AdminPage"));
 const JobsPage = lazy(() => import("./pages/JobsPage"));
+const EmployerPage = lazy(() => import("./pages/EmployerPage"));
 
 function ProtectedRoute({ children }) {
   const { currentUser, loading } = useAuth();
@@ -114,6 +115,8 @@ function ApplicationRoutes() {
               </ProtectedRoute>
             }
           />
+          {/* Open to signed-out visitors: it explains hiring and offers sign-in. */}
+          <Route path="/employer" element={<EmployerPage />} />
           <Route path="/r/:slug" element={<ResumeOnlyView />} />
           <Route
             path="/admin/*"

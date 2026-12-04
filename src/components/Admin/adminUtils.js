@@ -48,6 +48,9 @@ export const EVENT_LABELS = {
   jobs_searched: "Searched for jobs",
   job_apply_clicked: "Opened a job to apply",
   job_saved: "Saved a job",
+  employer_registered: "Registered as an employer",
+  job_posted: "Posted a job",
+  job_applied: "Applied to a posted job",
 };
 
 export const AUDIT_LABELS = {
